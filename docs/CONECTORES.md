@@ -30,7 +30,7 @@ O robô roda dentro do Claude e usa os conectores da conta do Iago. O app no iPh
 
 - O robô **não tem permissão de uso** para enviar, apagar, arquivar ou etiquetar e-mails (regra em [ROBO.md](ROBO.md#regras-de-segurança)).
 - O e-mail para **Responder** (`deEmail`) é copiado do remetente que o `get_thread` devolve, nunca do resumo da busca, porque o resumo pode vir com o endereço alterado.
-- **Conta conectada hoje:** krowmobile@gmail.com. Para ler os e-mails do Indeed (que vão para o iagoriquelme418@gmail.com), conecte essa conta ou encaminhe os e-mails de vagas.
+- **Conta conectada:** iagoriquelme418@gmail.com. Padrões dos e-mails do Indeed em [ROBO.md](ROBO.md#passo-3--gmail-ler).
 
 ---
 

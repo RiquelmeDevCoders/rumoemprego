@@ -373,11 +373,21 @@ function juntarFeed(){
   aplicarNotifs();saveLocal();
 }
 // Notificações viram informação nas vagas: "empresa viu", "convite", "entrevista"
+const ORDEM_TIPO={candidatura:0,visualizou:1};
 function aplicarNotifs(){
-  for(const n of todasNotifs()){
-    if(n.tipo==='visualizou'){
+  const lista=todasNotifs().slice().sort((a,b)=>(ORDEM_TIPO[a.tipo]??2)-(ORDEM_TIPO[b.tipo]??2));
+  for(const n of lista){
+    if(n.tipo==='candidatura'&&n.vaga){
+      // confirmação de candidatura (e-mail "Inscrição via Indeed" e similares)
+      const dia=(n.quando||new Date().toISOString()).slice(0,10),id=idVaga(n.vaga,n.empresa);
+      let v=vagas.find(x=>x.id===id)||vagas.find(x=>String(x.id).startsWith('c-')&&mesmaEmpresa(x.empresa,n.empresa));
+      if(!v){v={id,titulo:n.vaga,empresa:n.empresa,local:n.local||'',link:safe(n.link),status:'candidatei',fonte:n.fonte||'Indeed',criado:new Date().toISOString()};v.analise=analiseRapida(v,'');Object.assign(v,notaDe(v.analise));vagas.push(v)}
+      else if(String(v.id).startsWith('c-')&&v.titulo==='Candidatura pelo Indeed'){v.titulo=n.vaga;v.notas='';if(!v.link)v.link=safe(n.link)}
+      if(['nova','salva'].includes(v.status))v.status='candidatei';
+      if(!v.candidatadoEm||dia<v.candidatadoEm)v.candidatadoEm=dia;
+    }else if(n.tipo==='visualizou'){
       const dia=(n.quando||new Date().toISOString());
-      let v=vagas.find(x=>x.status!=='nova'&&mesmaEmpresa(x.empresa,n.empresa));
+      let v=vagas.find(x=>['candidatei','entrevista','oferta'].includes(x.status)&&mesmaEmpresa(x.empresa,n.empresa))||vagas.find(x=>x.status!=='nova'&&mesmaEmpresa(x.empresa,n.empresa));
       if(!v){v={id:'c-'+hash(limpaEmp(n.empresa)),titulo:n.vaga||'Candidatura pelo Indeed',empresa:n.empresa,status:'candidatei',fonte:'Indeed',criado:new Date().toISOString(),notas:'Criada sozinha porque a empresa viu sua candidatura no Indeed. Toque em Editar e ponha o cargo.'};vagas.push(v)}
       if(!v.visualizadaEm||dia<v.visualizadaEm)v.visualizadaEm=dia;
       if(v.status==='salva'||v.status==='nova')v.status='candidatei';
@@ -385,9 +395,10 @@ function aplicarNotifs(){
       const id=idVaga(n.vaga,n.empresa);let v=vagas.find(x=>x.id===id);
       if(!v){v={id,titulo:n.vaga,empresa:n.empresa,local:n.local||'',status:'nova',fonte:'Convite Indeed',encontradaEm:n.quando,criado:new Date().toISOString()};v.analise=analiseRapida(v,n.texto||'');Object.assign(v,notaDe(v.analise));vagas.push(v)}
       v.convite=true;
-    }else if(['entrevista','mensagem','retorno'].includes(n.tipo)){
-      const v=vagas.find(x=>mesmaEmpresa(x.empresa,n.empresa));
-      if(v){v.respondeu=true;if(n.tipo==='entrevista'&&!['oferta','encerrada'].includes(v.status))v.status='entrevista'}
+    }else if(['entrevista','mensagem','retorno','pendencia'].includes(n.tipo)){
+      const v=n.tipo==='pendencia'?vagas.find(x=>x.id===idVaga(n.vaga,n.empresa)):vagas.find(x=>mesmaEmpresa(x.empresa,n.empresa));
+      if(v&&n.tipo!=='pendencia'){v.respondeu=true;if(n.tipo==='entrevista'&&!['oferta','encerrada'].includes(v.status))v.status='entrevista'}
+      if(v&&n.tipo==='pendencia'&&!v.proxData){v.proxAcao='Pendência: '+(n.acao||'concluir etapa');v.proxData=hoje()}
     }
   }
 }
@@ -441,8 +452,9 @@ function renderHoje(){
     if(['nova','salva'].includes(v.status)&&v.prazo&&v.prazo>=addDias(h,-1))ag.push({d:v.prazo,t:'Enviar currículo: '+v.titulo,s:v.empresa,v});
     if(v.entrevistaData)ag.push({d:v.entrevistaData,t:'Entrevista'+(v.entrevistaHora?' às '+v.entrevistaHora:'')+': '+v.titulo,s:v.empresa,v});
     else if(v.proxData)ag.push({d:v.proxData,t:(v.proxAcao||'Próxima ação')+': '+v.titulo,s:v.empresa,v})});
+  todasNotifs().filter(n=>n.tipo==='pendencia'&&!(cfg.feitas||{})[n.id]).forEach(n=>ag.push({d:n.prazo||h,t:'⚠️ '+(n.acao||n.texto||'Pendência'),s:n.empresa,n}));
   ag.sort((a,b)=>a.d<b.d?-1:1);
-  $('#agenda').innerHTML=ag.slice(0,8).map(a=>`<li><div class="d">${a.d<h?'Atrasado':a.d===h?'Hoje':br(a.d)}<small>${a.d<=h?br(a.d):''}</small></div><div><b>${esc(a.t)}</b><div class="sub">${esc(a.s)}</div><button class="btn ghost sm" data-ed="${esc(a.v.id)}" style="margin-top:6px">Abrir</button></div></li>`).join('')||'<li><div class="d">—</div><div class="sub">Nada agendado. Ao tocar em “Enviei ✓”, o app agenda a cobrança de retorno para 7 dias depois.</div></li>';
+  $('#agenda').innerHTML=ag.slice(0,10).map(a=>`<li><div class="d">${a.d<h?'Atrasado':a.d===h?'Hoje':br(a.d)}<small>${a.d<=h?br(a.d):''}</small></div><div><b>${esc(a.t)}</b><div class="sub">${esc(a.s)}</div><div class="row" style="margin-top:6px">${a.v?`<button class="btn ghost sm" data-ed="${esc(a.v.id)}">Abrir</button>`:`${safe(a.n.link)?`<a class="btn em sm" href="${esc(safe(a.n.link))}" target="_blank" rel="noopener">Resolver</a>`:''}<button class="btn ghost sm" data-feita="${esc(a.n.id)}">Feito ✓</button>`}</div></div></li>`).join('')||'<li><div class="d">—</div><div class="sub">Nada agendado. Ao tocar em “Enviei ✓”, o app agenda a cobrança de retorno para 7 dias depois.</div></li>';
 }
 
 /* =====================================================================
@@ -503,8 +515,8 @@ function mostrarAnalise(id){
 /* =====================================================================
    7. ABA CAIXA: notificações do Indeed + e-mails (vindos do robô)
    ===================================================================== */
-const TIPOS={visualizou:['👀','Viu sua candidatura'],convite:['✉️','Convite para vaga'],entrevista:['📅','Entrevista'],mensagem:['💬','Mensagem'],retorno:['📣','Retorno'],status:['🔔','Atualização'],outro:['🔔','Notificação'],email:['📧','E-mail']};
-const CF=[['todas','Tudo'],['visualizou','Viram'],['convite','Convites'],['email','E-mails'],['entrevista','Entrevistas']];
+const TIPOS={candidatura:['📨','Candidatura enviada'],pendencia:['⚠️','Pendência'],visualizou:['👀','Viu sua candidatura'],convite:['✉️','Convite para vaga'],entrevista:['📅','Entrevista'],mensagem:['💬','Mensagem'],retorno:['📣','Retorno'],status:['🔔','Atualização'],outro:['🔔','Notificação'],email:['📧','E-mail']};
+const CF=[['todas','Tudo'],['pendencia','Pendências'],['visualizou','Viram'],['convite','Convites'],['email','E-mails'],['candidatura','Enviadas'],['entrevista','Entrevistas']];
 function itensCaixa(){
   const ns=todasNotifs().map(n=>({...n,k:'n'}));
   const es=(feed?.emails||[]).map(e=>({...e,k:'e',tipo:'email',quando:e.data}));
@@ -516,9 +528,9 @@ function renderCaixa(){
   $('#cfiltros').innerHTML=CF.map(([k,n])=>`<button class="chip" data-cf="${k}" aria-pressed="${cfiltro===k}">${n} ${itens.filter(i=>casa(i,k)).length}</button>`).join('');
   $('#caixaSub').textContent=feed?'Atualizada pelo robô '+atras(feed.atualizado)+'.':'Notificações do Indeed e e-mails de processos seletivos.';
   $('#caixa').innerHTML=itens.filter(i=>casa(i,cfiltro)).map(i=>{const t=TIPOS[i.tipo]||TIPOS.outro,nova=!lidas[i.id];
-    const vaga=i.k==='n'?(i.tipo==='convite'?vagas.find(v=>v.id===idVaga(i.vaga,i.empresa)):vagas.find(v=>mesmaEmpresa(v.empresa,i.empresa))):i.vagaId?vagas.find(v=>v.id===i.vagaId):null;
+    const vaga=i.k==='n'?(['convite','pendencia','candidatura'].includes(i.tipo)?vagas.find(v=>v.id===idVaga(i.vaga,i.empresa)):vagas.find(v=>mesmaEmpresa(v.empresa,i.empresa))):i.vagaId?vagas.find(v=>v.id===i.vagaId):null;
     if(i.k==='e')return `<li><div class="ic">${t[0]}</div><div><div class="row" style="justify-content:space-between"><span class="tag ${i.cat==='entrevista'||i.cat==='retorno'?'hot':''}">${esc(i.categoria||i.cat||'E-mail')}</span><span class="sub">${esc(atras(i.data))}${nova?' · <b>novo</b>':''}</span></div><b>${esc(i.assunto)}</b><div class="sub">${esc(i.de||'')}</div>${i.resumo?`<p style="margin:6px 0 0;font-size:14px">${esc(i.resumo)}</p>`:''}${i.acao?`<p style="margin:4px 0 0;font-size:14px"><b>O que fazer:</b> ${esc(i.acao)}</p>`:''}<div class="row" style="margin-top:8px">${i.deEmail?`<a class="btn sm" href="${esc(mailto(i.deEmail,'Re: '+i.assunto,'Olá,\n\n\n\nAtenciosamente,\n'+perfil.nome+'\n'+(perfil.telefone||'')))}" data-lida="${esc(i.id)}">Responder</a>`:''}${safe(i.url)?`<a class="btn ghost sm" href="${esc(safe(i.url))}" target="_blank" rel="noopener" data-lida="${esc(i.id)}">Abrir no Gmail</a>`:''}${vaga?`<button class="btn ghost sm" data-ed="${esc(vaga.id)}">Ver vaga</button>`:''}</div></div></li>`;
-    return `<li><div class="ic">${t[0]}</div><div><div class="row" style="justify-content:space-between"><b>${esc(i.empresa||t[1])}</b><span class="sub">${esc(atras(i.quando))}${nova?' · <b>nova</b>':''}</span></div><div>${esc(i.tipo==='visualizou'?'Viu sua candidatura no Indeed':i.tipo==='convite'?'Te convidou para: '+(i.vaga||''):i.texto||t[1])}</div>${i.local?`<div class="sub">${esc(i.local)}</div>`:''}<div class="row" style="margin-top:8px">${vaga?(vaga.analise&&i.tipo==='convite'?`<button class="btn em sm" data-an="${esc(vaga.id)}" data-lida="${esc(i.id)}">Ver análise</button>`:`<button class="btn ghost sm" data-ed="${esc(vaga.id)}" data-lida="${esc(i.id)}">Ver candidatura</button>`):''}</div></div></li>`}).join('')||'<li><div class="ic">·</div><div class="sub">Nada por aqui ainda. O robô traz os e-mails; as notificações do Indeed você pode colar no botão acima.</div></li>';
+    return `<li><div class="ic">${t[0]}</div><div><div class="row" style="justify-content:space-between"><b>${esc(i.empresa||t[1])}</b><span class="sub">${esc(atras(i.quando))}${nova?' · <b>nova</b>':''}</span></div><div>${esc(i.tipo==='visualizou'?'Viu sua candidatura no Indeed':i.tipo==='convite'?'Te convidou para: '+(i.vaga||''):i.tipo==='candidatura'?'Você se candidatou: '+(i.vaga||''):i.texto||t[1])}</div>${i.local?`<div class="sub">${esc(i.local)}</div>`:''}${i.acao?`<p style="margin:4px 0 0;font-size:14px"><b>O que fazer:</b> ${esc(i.acao)}</p>`:''}<div class="row" style="margin-top:8px">${safe(i.link)&&i.tipo!=='candidatura'?`<a class="btn em sm" href="${esc(safe(i.link))}" target="_blank" rel="noopener" data-lida="${esc(i.id)}">Abrir</a>`:''}${vaga?(vaga.analise&&i.tipo==='convite'?`<button class="btn em sm" data-an="${esc(vaga.id)}" data-lida="${esc(i.id)}">Ver análise</button>`:`<button class="btn ghost sm" data-ed="${esc(vaga.id)}" data-lida="${esc(i.id)}">Ver candidatura</button>`):''}</div></div></li>`}).join('')||'<li><div class="ic">·</div><div class="sub">Nada por aqui ainda. O robô traz os e-mails; as notificações do Indeed você pode colar no botão acima.</div></li>';
   const nl=itens.filter(i=>!lidas[i.id]).length;$('#bCaixa').hidden=!nl;$('#bCaixa').textContent=nl>99?'99+':nl;
 }
 // Lê o texto copiado da página de notificações do Indeed
@@ -562,7 +574,7 @@ $('#fCola').addEventListener('submit',e=>{e.preventDefault();const f=e.target;co
 const igUrl=()=>'https://www.instagram.com/'+encodeURIComponent((perfil.instagram||'riquelme.dev').replace(/^@/,''))+'/';
 const ghUrl=()=>perfil.github?'https://github.com/'+encodeURIComponent(perfil.github):'';
 const IG_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>';
-const CHECK=[['chave','Digitar a chave do robô no app do iPhone'],['gmail','Conectar no Claude o Gmail iagoriquelme418 (hoje está o krowmobile) para o robô ler seus e-mails de vagas'],['indeed','Arrumar o currículo no Indeed (campo de certificações embaralhado)'],['pdfig','Pôr @riquelme.dev e o GitHub no currículo em PDF'],['pdf2','Ter duas versões do PDF: Administrativo/DP e TI'],['bioig','Deixar a bio do @riquelme.dev clara (texto pronto ao lado)'],['destaques','Criar destaques no Instagram com os sites que você fez'],['linkedin','Criar ou atualizar o LinkedIn com o mesmo resumo e o link do Instagram'],['docs','Separar documentos: RG, CPF, CTPS digital, título, comprovante de residência, reservista'],['decl','Pedir declaração das funções exercidas (S1, Fisc Adm, Pagamentos)'],['refs','Combinar 2 referências profissionais (chefes de seção)'],['plataformas','Cadastrar em Gupy, LinkedIn Vagas, CIEE e IEL com o mesmo e-mail'],['esocial','Estudar o básico de eSocial (aparece nas vagas de DP)']];
+const CHECK=[['chave','Digitar a chave do robô no app do iPhone'],['segsat','Fazer o teste comportamental da Segsat (estágio em TI)'],['magalu','Terminar a candidatura do Magalu (Auxiliar Adm Aprendiz) até 21/12'],['indeed','Arrumar o currículo no Indeed (campo de certificações embaralhado)'],['pdfig','Pôr @riquelme.dev e o GitHub no currículo em PDF'],['pdf2','Ter duas versões do PDF: Administrativo/DP e TI'],['bioig','Deixar a bio do @riquelme.dev clara (texto pronto ao lado)'],['destaques','Criar destaques no Instagram com os sites que você fez'],['linkedin','Criar ou atualizar o LinkedIn com o mesmo resumo e o link do Instagram'],['docs','Separar documentos: RG, CPF, CTPS digital, título, comprovante de residência, reservista'],['decl','Pedir declaração das funções exercidas (S1, Fisc Adm, Pagamentos)'],['refs','Combinar 2 referências profissionais (chefes de seção)'],['plataformas','Cadastrar em Gupy, LinkedIn Vagas, CIEE e IEL com o mesmo e-mail'],['esocial','Estudar o básico de eSocial (aparece nas vagas de DP)']];
 function textos(){const ig='@'+(perfil.instagram||'riquelme.dev').replace(/^@/,'');return [
 {h:'Bio para o Instagram @riquelme.dev',t:'💻 Desenvolvedor web · Recife-PE\n🛠️ Sites, sistemas e planilhas para negócios\n🎓 ADS · UNINASSAU\n📩 Orçamentos e oportunidades no direct'},
 {h:'E-mail de candidatura (geral)',t:msgPadrao({titulo:'[nome da vaga]',empresa:''})},
@@ -639,6 +651,7 @@ document.addEventListener('click',e=>{
   if(d.pula){const v=vagas.find(x=>x.id===d.pula);putVaga({...v,status:'encerrada',notas:(v.notas?v.notas+' ':'')+'Descartada.'});toast('Descartada')}
   if(d.env){const v={...vagas.find(x=>x.id===d.env)};v.status='candidatei';v.candidatadoEm=hoje();v.proxAcao='Cobrar retorno';v.proxData=addDias(hoje(),7);putVaga(v);toast('Boa! Cobrança de retorno marcada pra '+br(v.proxData))}
   if(d.ent){const v={...vagas.find(x=>x.id===d.ent)};v.status='entrevista';v.respondeu=true;v.proxAcao='Entrevista';v.proxData='';putVaga(v);abrir(v.id);toast('Ponha a data e a hora da entrevista')}
+  if(d.feita){cfg.feitas={...(cfg.feitas||{}),[d.feita]:1};saveLocal();render();toast('Pendência marcada como feita')}
   if(d.cp!=null)copiar(textos()[+d.cp].t);
   if(d.cpmsg){const v=vagas.find(x=>x.id===d.cpmsg);copiar(v.analise?.mensagem||msgPadrao(v),'Mensagem copiada')}
 });

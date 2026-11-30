@@ -132,12 +132,15 @@ O repositório e o site são **públicos**. Por isso:
 | Analisar cada vaga com o currículo | ✅ | Robô (análise completa) ou app (análise rápida) |
 | Ler e-mails de processos seletivos | ✅ | Robô, no Gmail **conectado ao Claude** |
 | Aviso no celular quando há novidade | ✅ | Push do app do Claude |
-| Notificações do Indeed (viu / convite) | ⚠️ Parcial | Automático **se o Indeed mandar por e-mail**; senão, botão **Colar notificações** |
+| Suas candidaturas (com data e empresa) | ✅ | Robô lê os e-mails “Inscrição via Indeed” |
+| Mensagens de empregadores e convites | ✅ | Robô lê os e-mails do Indeed (o texto da mensagem abre no Indeed) |
+| Pendências (testes, formulários, cadastro incompleto) | ✅ | Robô lê os e-mails das plataformas e mostra em **Próximos passos** |
+| “Empresa viu sua candidatura” | ⚠️ Parcial | Automático quando o Indeed manda por e-mail; senão, botão **Colar notificações** |
 | Mensagens dentro do Indeed | ❌ | O Indeed não libera; atalho **Mensagens do Indeed** |
 | Enviar e-mail / responder empresa | ✋ Você confirma | O app abre o e-mail pronto, você toca em Enviar |
 | Candidatar-se | ✋ Você | Link direto para a vaga + mensagem pronta |
 
-> ⚠️ **Importante:** o Gmail conectado ao Claude hoje é o **krowmobile@gmail.com**. Para o robô ler os e-mails do Indeed e das empresas, conecte o **iagoriquelme418@gmail.com** em claude.ai → Configurações → Conectores, ou crie no Gmail principal um filtro que encaminhe os e-mails de vagas para o krowmobile.
+> ✅ O Gmail conectado ao Claude é o **iagoriquelme418@gmail.com**, onde chegam as confirmações de candidatura (“Inscrição via Indeed”), as mensagens de empregadores, os convites e os alertas. O robô transforma tudo isso em candidaturas, notificações e pendências no app.
 
 ---
 

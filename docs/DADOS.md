@@ -69,7 +69,8 @@ O robô cifra com `scripts/feed.mjs` (Node, `webcrypto`); o app decifra com `cry
 | Campo | Valores |
 |---|---|
 | `id` | `"n-" + hash(tipo + "|" + norm(empresa) + "|" + norm(vaga))` (sem a data, para não duplicar quando “33 min” vira “1 h”) |
-| `tipo` | `visualizou` · `convite` · `entrevista` · `mensagem` · `retorno` · `status` · `outro` |
+| `tipo` | `candidatura` · `visualizou` · `convite` · `pendencia` · `entrevista` · `mensagem` · `retorno` · `status` · `outro` |
+| `link`, `acao`, `prazo` | Opcionais: botão para resolver, o que fazer (pendência) e data-limite |
 | `empresa`, `vaga`, `local`, `texto` | |
 | `quando` | ISO (calculado de “33 min”, “2 dias”…) |
 | `fonte` | `Indeed` · `Indeed (e-mail)` · `Indeed (colado)` |
@@ -83,6 +84,8 @@ O robô cifra com `scripts/feed.mjs` (Node, `webcrypto`); o app decifra com `cry
 
 | Notificação | Efeito |
 |---|---|
+| `candidatura` | Processada **primeiro**. Cria a vaga (id de cargo + empresa) como **Candidatei** com a data de envio, ou atualiza a existente. Se havia uma “Candidatura pelo Indeed” criada sozinha para a mesma empresa, ela ganha o cargo certo |
+| `pendencia` | Aparece em **Próximos passos** (com **Resolver** e **Feito ✓**) e na Caixa; se achar a vaga pelo id, marca a próxima ação |
 | `visualizou` | Procura uma vaga da mesma empresa (comparação sem acentos, ignorando “Ltda”, “Confidencial”…). Se acha: marca `visualizadaEm` e o status vai para Candidatei. Se não acha: **cria** “Candidatura pelo Indeed” com 👀 |
 | `convite` | Cria a vaga (id da vaga + empresa) como **Nova**, com análise rápida, e marca `convite: true`. Se o robô já analisou, usa a análise dele |
 | `entrevista` | Marca `respondeu` e muda o status para Entrevista |

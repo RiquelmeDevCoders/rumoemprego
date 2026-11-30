@@ -79,6 +79,20 @@ Busque com `search_threads` (dois pedidos):
 1. `newer_than:3d (from:(indeed OR gupy OR linkedin OR catho OR infojobs OR vagas.com OR ciee OR iel OR solides OR kenoby OR recrutei OR pandape OR jobbol OR trabalhabrasil) OR subject:(vaga OR candidatura OR entrevista OR "processo seletivo" OR curriculo OR currículo OR seleção OR recrutamento OR estágio OR admissão))`
 2. `newer_than:3d in:sent (currículo OR curriculo OR vaga OR candidatura)`
 
+> A caixa lida é a **iagoriquelme418@gmail.com**, onde chegam os e-mails do Indeed. Os padrões abaixo foram tirados dos e-mails reais dela.
+
+**E-mails do Indeed (busque também `newer_than:3d from:indeed`):**
+
+| Remetente | Assunto | Vira |
+|---|---|---|
+| `indeedapply@indeed.com` | “Inscrição via Indeed: <cargo>” | `notificacoes` com `tipo: "candidatura"`. A **empresa** está no HTML, na frase “Os seguintes itens foram enviados para **<Empresa>**. Boa sorte!”; o local vem logo depois do nome da empresa (“<Empresa> - Recife, PE”). `link` = viewUrl da conversa |
+| `no-reply@indeed.com` | “Nova mensagem de <Empresa> - <Vaga>” | `tipo: "mensagem"` (o texto da mensagem só aparece no Indeed; `link: "https://messages.indeed.com/"`) + item em `emails` |
+| `donotreply@match.indeed.com` | “<Vaga> na empresa <Empresa>” | `tipo: "convite"` + a vaga em `vagas` (análise `tipo: "titulo"` ou completa, se achar a vaga no `search_jobs`) |
+| `donotreply@jobalert.indeed.com` | “<Vaga> na empresa <Empresa> e mais N novas vagas” | Alerta: as vagas do perfil vão para `vagas` com `fonte: "Alerta por e-mail"` |
+| qualquer `@indeed.com` | contém “viu sua candidatura” / “viewed your application” | `tipo: "visualizou"` |
+
+**Pendências** (testes, formulários, candidaturas incompletas, etapas faltando: Peixe 30, Gupy, Pandapé, Sólides, Oracle/Magalu, BairesDev etc.) viram `notificacoes` com `tipo: "pendencia"`, `acao` (o que fazer, em uma frase), `link` (o botão do e-mail para resolver, se for https) e `prazo` (se o e-mail disser). **Nunca copie senhas, códigos ou logins do e-mail para o feed.** Escreva só “o login está no e-mail”.
+
 Para as conversas novas (até 30), abra com `get_thread` e:
 - **Notificações do Indeed por e-mail** (“viu sua candidatura”, “convidou você para se candidatar”, mensagem de empregador, atualização de status) → item em `notificacoes`.
 - **Alertas de vagas** (Indeed, LinkedIn, Gupy…) → cada vaga do alerta que for do perfil vai para `vagas` com `fonte: "Alerta por e-mail"` (análise `tipo: "titulo"` se não houver descrição).
@@ -117,8 +131,9 @@ Se uma etapa falhar (Indeed, Gmail ou push), diga qual falhou na resposta final.
   },
   "vagas": [ { "...": "formato abaixo" } ],
   "notificacoes": [
-    { "tipo": "visualizou|convite|entrevista|mensagem|retorno|status", "empresa": "", "vaga": "", "local": "",
-      "quando": "2026-12-01T10:00:00Z", "texto": "frase original curta", "fonte": "Indeed (e-mail)" }
+    { "tipo": "candidatura|visualizou|convite|pendencia|entrevista|mensagem|retorno|status", "empresa": "", "vaga": "", "local": "",
+      "quando": "2026-12-01T10:00:00Z", "texto": "frase original curta", "fonte": "Indeed (e-mail)",
+      "link": "https://... (opcional)", "acao": "só em pendencia", "prazo": "AAAA-MM-DD (opcional)" }
   ],
   "emails": [
     { "id": "id da conversa no Gmail", "assunto": "", "de": "Nome do remetente", "deEmail": "endereco@copiado.do.get_thread",
@@ -196,5 +211,5 @@ Português simples, direto, sem jargão de RH, como um amigo experiente explican
 
 ### Limitações conhecidas
 - O conector do Indeed **não tem** acesso à aba de notificações nem às mensagens do Indeed. O robô só vê essas notificações quando o Indeed manda por **e-mail**. Para as outras, use o botão **Colar notificações do Indeed** no app.
-- O Gmail lido é o que estiver conectado no Claude. Hoje é o **krowmobile@gmail.com**; para o robô ver os e-mails do Indeed, conecte o **iagoriquelme418@gmail.com** (ou encaminhe os e-mails de vagas para o krowmobile).
+- O Gmail lido é o que estiver conectado no Claude: **iagoriquelme418@gmail.com** (reconectado em 30/11/2026).
 - Os códigos de vaga do Indeed (`job_id`) expiram rápido; por isso o robô salva o link, que continua funcionando.

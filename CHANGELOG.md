@@ -2,6 +2,17 @@
 
 Todas as mudanças visíveis do Rumo ao Emprego. Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [3.1.0] — 2026-11-30
+
+### Adicionado
+- Leitura do **Gmail iagoriquelme418** (reconectado): o robô transforma os e-mails “Inscrição via Indeed” em **candidaturas reais** (cargo, empresa, local e data), as mensagens de empregadores em notificações e os testes e formulários pendentes em **pendências**.
+- Tipos de notificação `candidatura` e `pendencia`; filtros **Pendências** e **Enviadas** na Caixa.
+- Pendências em **Próximos passos**, com botões **Resolver** e **Feito ✓**.
+- Primeira carga: 29 candidaturas, 4 pendências (Segsat, Magalu, BairesDev, Jobbol), mensagem da Shauna Hernandez, convites e e-mails resumidos.
+
+### Mudado
+- `docs/ROBO.md`: padrões reais dos e-mails do Indeed e regra de nunca copiar senhas ou logins para o feed.
+
 ## [3.0.0] — 2026-11-30
 
 ### Adicionado

@@ -80,8 +80,8 @@ Veja em Hoje “Robô · atualizado há…”. Se passou de 13 horas, algo falho
 **Apareceu “Chave errada”.**
 Digite de novo, com os hífens. A chave fica salva só neste aparelho.
 
-**As notificações do Indeed não chegam sozinhas.**
-O Indeed não libera essa lista para o robô. Elas só chegam sozinhas se o Indeed mandar por e-mail **e** o Gmail certo estiver conectado ao Claude. Enquanto isso, use **Colar notificações**.
+**As notificações “viu sua candidatura” não chegam sozinhas.**
+O Indeed não libera essa lista para o robô e nem sempre manda esse aviso por e-mail. Candidaturas, mensagens, convites e pendências chegam sozinhos (pelo Gmail). Para o “viu”, use **Colar notificações** de vez em quando.
 
 **Posso conversar com as empresas pelo app?**
 Por e-mail, sim: **Responder** e **Enviar e-mail** abrem o seu Mail com o texto pronto. As mensagens de dentro do Indeed abrem pelo atalho **Mensagens do Indeed**.
