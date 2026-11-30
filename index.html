@@ -2,17 +2,28 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rumo ao Emprego</title>
 <!--
-  RUMO AO EMPREGO — app pessoal de busca de emprego do Iago Riquelme (@riquelme.dev)
-  Um único arquivo: HTML + CSS + JavaScript puro (sem framework, sem build).
-  Funciona em dois modos (explicado no README.md):
-    1) Dentro do Claude (artifact): usa os conectores Indeed, Gmail e Google Agenda
-       e salva os dados na nuvem (sincroniza celular e PC).
-    2) Fora do Claude (GitHub Pages / arquivo local): salva no localStorage do aparelho
-       e as buscas abrem o site do Indeed.
+  RUMO AO EMPREGO v3 — app pessoal de busca de emprego do Iago Riquelme (@riquelme.dev)
+  Um único arquivo (HTML + CSS + JS puro). Publicado em https://rumoemprego.vercel.app
+  e instalado no iPhone como app (Compartilhar → Adicionar à Tela de Início).
+
+  De onde vêm os dados:
+   - dados/feed.enc.json: gerado 2x por dia pelo ROBÔ (tarefa agendada do Claude) com
+     vagas do Indeed já analisadas, notificações e e-mails de processos seletivos.
+     É criptografado (AES-GCM); o app abre com a sua chave, digitada uma vez.
+   - localStorage: o que VOCÊ faz no app (status das vagas, notas, checklist, perfil).
+  Explicação completa: README.md e pasta docs/.
 -->
+<meta name="theme-color" content="#00a86b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rumo Emprego">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="icon" href="icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -22,16 +33,16 @@
    COLOUR and TYPE: branco, esmeralda #00a86b, rosa #ffd6e0, preto; Schibsted Grotesk.
    LAYOUT: coluna única no celular, navegação fixa embaixo; 2 colunas acima de 900px. */
 
-/* ===== 1. Variáveis de cor (tema claro/escuro automático) ===== */
+/* ===== 1. Cores (tema claro/escuro automático) ===== */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0b0b,#e6f4ec);--mut:light-dark(#5b615e,#9fb8ab);
 --em:#00a86b;--emk:light-dark(#007a4e,#3fd69a);--pk:light-dark(#ffd6e0,#4a2531);--pki:light-dark(#3b0d1a,#ffe3ea);
---line:light-dark(#e3e7e5,#163b2a);--card:light-dark(#ffffff,#082119);--soft:light-dark(#f3f7f5,#0a2a1e)}
+--line:light-dark(#e3e7e5,#163b2a);--card:light-dark(#ffffff,#082119);--soft:light-dark(#f3f7f5,#0a2a1e);--am:light-dark(#fff1c2,#3a3010)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 
 /* ===== 2. Base ===== */
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
 h1,h2,h3{line-height:1.08;margin:0;text-wrap:balance}
 h1{font-size:clamp(30px,6vw,44px);font-weight:800}h2{font-size:22px;font-weight:800}h3{font-size:17px;font-weight:700}
 a{color:var(--emk)}
@@ -42,47 +53,54 @@ section{margin-top:26px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 [hidden]{display:none!important}
 
-/* ===== 3. Painel "Hoje": blocos coloridos ===== */
+/* ===== 3. Painel Hoje ===== */
+.robo{border:2px solid var(--ink);border-bottom:0;padding:14px 16px;background:var(--soft)}
+.robo ul{margin:6px 0 0;padding-left:20px}
 .blocks{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);border:2px solid var(--ink)}
 .blk{padding:20px}.blk.em{background:var(--em);color:#04140d}.blk.pk{background:var(--pk);color:var(--pki)}
 .big{font-size:clamp(56px,14vw,96px);font-weight:800;line-height:.95;letter-spacing:-.02em}
 .blk label{font-size:14px;font-weight:500;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .blk input{background:rgba(255,255,255,.55);border:1.5px solid currentColor;color:inherit;border-radius:6px;padding:6px 8px;font:inherit;font-size:16px;min-height:40px}
 .meter{height:14px;border:2px solid currentColor;margin:12px 0 6px;background:rgba(255,255,255,.4)}.meter i{display:block;height:100%;background:currentColor}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:2px solid var(--ink);border-top:0}
-.stats div{padding:12px 14px;border-right:1px solid var(--line)}.stats div:last-child{border:0}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:2px solid var(--ink);border-top:0}
+.stats div{padding:12px 14px;border-right:1px solid var(--line)}.stats div:last-child{border-right:0}
 .stats b{display:block;font-size:26px;font-weight:800}.stats span{font-size:13px;color:var(--mut)}
-.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.chave{border:2px solid var(--ink);background:var(--am);padding:16px;margin-bottom:16px}
 
-/* ===== 4. Botões, chips e formulários ===== */
+/* ===== 4. Botões, chips, formulários ===== */
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:12px 0}
-.chip{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;min-height:40px;cursor:pointer}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;min-height:40px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn{border:2px solid var(--ink);background:var(--ink);color:var(--bg);font:inherit;font-weight:700;font-size:15px;padding:10px 16px;min-height:44px;border-radius:8px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center}
 .btn.ghost{background:transparent;color:var(--ink)}.btn.em{background:var(--em);border-color:var(--em);color:#04140d}.btn.pk{background:var(--pk);border-color:var(--pk);color:var(--pki)}
 .btn.sm{padding:6px 12px;min-height:38px;font-size:14px}.btn:disabled{opacity:.45;cursor:default}
 .btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav a:focus-visible,a:focus-visible{outline:3px solid var(--em);outline-offset:2px}
-select,input[type=text],input[type=url],input[type=date],input[type=time],input[type=email],input[type=tel],input[type=number],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
-textarea{min-height:90px;resize:vertical}
-.form{display:grid;gap:10px;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) auto;align-items:end}
-.form label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+select,input[type=text],input[type=url],input[type=date],input[type=time],input[type=email],input[type=tel],input[type=number],input[type=password],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+textarea{min-height:110px;resize:vertical}
+label.f{font-size:13px;color:var(--mut);display:grid;gap:4px}
 
-/* ===== 5. Cartões de vaga ===== */
+/* ===== 5. Cartões ===== */
 .list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
 .card{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .card .meta{font-size:14px;color:var(--mut)}.card p{margin:0;font-size:14px}
+.card .res{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:4px;background:var(--soft);white-space:nowrap}
-.tag.hot{background:var(--pk);color:var(--pki)}.tag.fit{background:var(--em);color:#04140d}.tag.new{background:var(--ink);color:var(--bg)}
-.st-salva{border-left:5px solid var(--line)}.st-candidatei{border-left:5px solid var(--em)}.st-entrevista{border-left:5px solid #ffb703}.st-oferta{border-left:5px solid #2b6cff}.st-encerrada{opacity:.6}
+.tag.hot{background:var(--pk);color:var(--pki)}.tag.ok{background:var(--em);color:#04140d}.tag.ink{background:var(--ink);color:var(--bg)}.tag.am{background:var(--am)}
+.st-nova{border-left:5px solid var(--ink)}.st-salva{border-left:5px solid var(--line)}.st-candidatei{border-left:5px solid var(--em)}.st-entrevista{border-left:5px solid #ffb703}.st-oferta{border-left:5px solid #2b6cff}.st-encerrada{opacity:.6}
 .agenda{list-style:none;margin:12px 0 0;padding:0;border-top:2px solid var(--ink)}
 .agenda li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .agenda .d{font-weight:800;font-size:20px;white-space:nowrap}.agenda .d small{display:block;font-size:12px;font-weight:500;color:var(--mut)}
+.feedl{list-style:none;margin:12px 0 0;padding:0}
+.feedl li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.feedl .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:var(--soft)}
 .empty{padding:22px;border:1.5px dashed var(--line);border-radius:10px;color:var(--mut);text-align:center}
 .note{font-size:13px;color:var(--mut);margin-top:10px}
 .err{background:var(--pk);color:var(--pki);padding:12px 14px;border-radius:8px;margin-top:12px}
-.prog{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:var(--em);transition:width .3s}
 
-/* ===== 6. Perfil / currículo ===== */
+/* ===== 6. Análise e perfil ===== */
+.an h3{margin:16px 0 6px}.an ul{margin:0;padding-left:20px}.an li{margin:3px 0}
+.an .ok li::marker{content:"✓  ";color:var(--emk)}.an .no li::marker{content:"✗  ";color:#c2264b}
+.score{display:flex;align-items:center;gap:12px;margin-top:6px}.score .bar{flex:1;height:10px;background:var(--soft);border-radius:5px;overflow:hidden}.score .bar i{display:block;height:100%;background:var(--em)}
 .cv{border:2px solid var(--ink)}
 .cv header{padding:20px;border-bottom:2px solid var(--ink)}
 .cv .ig{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--pk);color:var(--pki);padding:16px 20px;border-bottom:2px solid var(--ink)}
@@ -98,32 +116,40 @@ textarea{min-height:90px;resize:vertical}
 .txt{border:1.5px solid var(--line);border-radius:10px;padding:14px;background:var(--soft);margin-top:12px}
 .txt pre,.pre{white-space:pre-wrap;font:inherit;font-size:15px;margin:8px 0 10px;overflow-wrap:anywhere}
 
-/* ===== 7. Navegação inferior (estilo app) ===== */
+/* ===== 7. Navegação inferior ===== */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:2px solid var(--ink);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs a{display:grid;place-items:center;gap:2px;padding:10px 2px;min-height:60px;text-decoration:none;color:var(--mut);font-size:12px;font-weight:700}
+nav.tabs a{position:relative;display:grid;place-items:center;gap:2px;padding:10px 2px;min-height:60px;text-decoration:none;color:var(--mut);font-size:12px;font-weight:700}
 nav.tabs a svg{width:22px;height:22px}nav.tabs a[aria-current=page]{color:var(--ink);background:var(--soft);box-shadow:inset 0 3px 0 var(--em)}
+nav.tabs .badge{position:absolute;top:6px;left:calc(50% + 6px);background:#c2264b;color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;line-height:1.4}
 
-/* ===== 8. Janelas (bottom sheets) e aviso flutuante ===== */
+/* ===== 8. Janelas e aviso ===== */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
 .ov.on{display:flex}
-.sheet{background:var(--bg);width:min(620px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px;border-top:4px solid var(--em)}
+.sheet{background:var(--bg);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));border-top:4px solid var(--em)}
 .sheet .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
-.sheet label{font-size:13px;color:var(--mut);display:grid;gap:4px}.sheet .full{grid-column:1/-1}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.sheet .full{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
 .toast.on{opacity:1}
 
 /* ===== 9. Responsivo ===== */
-@media(max-width:600px){.blocks{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats div:nth-child(2){border-right:0}.stats div:nth-child(-n+2){border-bottom:1px solid var(--line)}.form{grid-template-columns:1fr 1fr}.form .wide{grid-column:1/-1}.sheet .g{grid-template-columns:1fr}.quick{grid-template-columns:1fr}.cv .ig{grid-template-columns:auto minmax(0,1fr)}.cv .ig .btn{grid-column:1/-1}}
+@media(max-width:600px){.blocks{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stats div:nth-child(3){border-right:0}.stats div:nth-child(-n+3){border-bottom:1px solid var(--line)}.sheet .g{grid-template-columns:1fr}.cv .ig{grid-template-columns:auto minmax(0,1fr)}.cv .ig .btn{grid-column:1/-1}}
 @media(min-width:900px){.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}}
-@media(prefers-reduced-motion:reduce){.toast,.prog i{transition:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
 <body>
 <main class="wrap">
 
-<!-- ================= ABA HOJE ================= -->
+<!-- ================= HOJE ================= -->
 <div id="v-hoje" class="view">
-  <div class="top"><div><h1>Rumo ao emprego</h1><div class="sub">Sua transição do Exército para o mercado, num lugar só.</div></div><div class="sub" id="sync"></div></div>
+  <div class="top"><div><h1>Rumo ao emprego</h1><div class="sub">Sua transição do Exército para o mercado, num lugar só.</div></div><button class="btn ghost sm" id="atualizar">Atualizar</button></div>
+  <form class="chave" id="fChave" hidden>
+    <h3>Digite sua chave para receber as vagas analisadas</h3>
+    <p class="sub" style="margin:6px 0 10px">É só uma vez. O robô guarda as vagas e as notificações num arquivo trancado, e só este celular com a chave consegue abrir.</p>
+    <div class="row"><input type="password" id="chaveIn" placeholder="palavra-palavra-palavra-palavra-1234" autocomplete="off" autocapitalize="none" style="flex:1;min-width:220px"><button class="btn em">Abrir</button></div>
+    <div id="chaveMsg"></div>
+  </form>
+  <div class="robo" id="robo" hidden></div>
   <div class="blocks">
     <div class="blk em"><div class="big" id="dias">—</div><div style="font-weight:700;font-size:18px" id="diasTxt">dias até sair do Exército</div>
       <label>Data da saída <input type="date" id="saida"></label></div>
@@ -131,19 +157,17 @@ nav.tabs a svg{width:22px;height:22px}nav.tabs a[aria-current=page]{color:var(--
       <div class="meter"><i id="semBar" style="width:0"></i></div>
       <label>Meta semanal <input type="number" id="meta" min="1" max="50" style="width:80px"></label></div>
   </div>
-  <div class="stats"><div><b id="sSal">0</b><span>vagas salvas</span></div><div><b id="sCand">0</b><span>candidaturas</span></div><div><b id="sEnt">0</b><span>entrevistas</span></div><div><b id="sTaxa">—</b><span>taxa de resposta</span></div></div>
-  <div class="quick">
-    <button class="btn em" data-go="varrer">Varrer o Indeed agora</button>
-    <button class="btn" data-go="emails">Checar e-mails de vagas</button>
-    <a class="btn pk" href="#perfil">Meu currículo e @riquelme.dev</a>
-  </div>
+  <div class="stats"><div><b id="sNova">0</b><span>novas analisadas</span></div><div><b id="sCand">0</b><span>candidaturas</span></div><div><b id="sViu">0</b><span>viram você</span></div><div><b id="sEnt">0</b><span>entrevistas</span></div><div><b id="sTaxa">—</b><span>taxa de resposta</span></div></div>
   <div class="two">
-    <section><h2>Próximos passos</h2><ul class="agenda" id="agenda"></ul></section>
-    <section><h2>Melhores vagas salvas</h2><div class="sub">As que mais combinam com você e ainda não foram enviadas.</div><div class="list" id="top" style="margin-top:12px;grid-template-columns:1fr"></div></section>
+    <section><h2>Novas vagas analisadas</h2><div class="sub">O robô encontrou e comparou com o seu currículo.</div><div class="list" id="novas" style="margin-top:12px;grid-template-columns:1fr"></div></section>
+    <div>
+      <section><h2>Quem viu você</h2><ul class="feedl" id="viram"></ul></section>
+      <section><h2>Próximos passos</h2><ul class="agenda" id="agenda"></ul></section>
+    </div>
   </div>
 </div>
 
-<!-- ================= ABA VAGAS ================= -->
+<!-- ================= VAGAS ================= -->
 <div id="v-vagas" class="view" hidden>
   <div class="top"><h1>Minhas vagas</h1><button class="btn em" id="nova">+ Vaga</button></div>
   <div class="chips" id="filtros"></div>
@@ -151,99 +175,107 @@ nav.tabs a svg{width:22px;height:22px}nav.tabs a[aria-current=page]{color:var(--
   <div class="list" id="lista" style="margin-top:14px"></div>
 </div>
 
-<!-- ================= ABA BUSCAR (Indeed) ================= -->
+<!-- ================= CAIXA (notificações + e-mails) ================= -->
+<div id="v-caixa" class="view" hidden>
+  <div class="top"><div><h1>Caixa</h1><div class="sub" id="caixaSub">Notificações do Indeed e e-mails de processos seletivos.</div></div></div>
+  <div class="row"><button class="btn em" id="colar">Colar notificações do Indeed</button><a class="btn ghost" href="https://messages.indeed.com/" target="_blank" rel="noopener">Mensagens do Indeed</a><a class="btn ghost" href="https://myjobs.indeed.com/applied" target="_blank" rel="noopener">Minhas candidaturas</a></div>
+  <div class="chips" id="cfiltros"></div>
+  <ul class="feedl" id="caixa"></ul>
+</div>
+
+<!-- ================= BUSCAR ================= -->
 <div id="v-buscar" class="view" hidden>
-  <div class="top"><div><h1>Indeed</h1><div class="sub">Busca com a sua conta do Indeed. A varredura roda todas as buscas do seu perfil de uma vez.</div></div></div>
-  <div class="txt" style="margin-top:0">
-    <h3>Varredura completa</h3>
-    <p class="sub" style="margin:6px 0 10px">Roda <span id="nTermos">12</span> buscas (administrativo, DP, RH, estágio, suporte, dev web, remoto), junta tudo, tira repetidas e dá uma nota de 1 a 3 para cada vaga conforme o seu perfil.</p>
-    <div class="row"><button class="btn em" id="varrer">Varrer tudo agora</button><button class="btn ghost" id="parar" hidden>Parar</button><button class="btn ghost" id="salvarTop" hidden>Salvar todas ●●●</button></div>
-    <div class="prog" id="vprog" hidden><i style="width:0"></i></div>
-  </div>
-  <h2 style="margin-top:22px">Busca avulsa</h2>
-  <form class="form" id="fb" style="margin-top:10px">
-    <label class="wide">Cargo ou palavra-chave<input type="text" id="bq" required></label>
-    <label>Local<input type="text" id="bl" value="Recife, PE"></label>
-    <label>Tipo<select id="bt"><option value="">Qualquer</option><option value="fulltime">Tempo integral</option><option value="internship">Estágio</option><option value="parttime">Meio período</option><option value="contract">Contrato/PJ</option><option value="temporary">Temporário</option></select></label>
-    <button class="btn" id="bgo">Buscar</button>
-  </form>
+  <div class="top"><div><h1>Buscar</h1><div class="sub">O robô já busca sozinho 2 vezes por dia. Aqui você busca na hora ou adiciona uma vaga que achou.</div></div></div>
+  <div class="txt" style="margin-top:0" id="roboInfo"></div>
+  <h2 style="margin-top:22px">Buscar no Indeed agora</h2>
+  <form class="row" id="fb" style="margin-top:10px"><input type="text" id="bq" placeholder="Cargo ou palavra-chave" style="flex:2;min-width:180px" required><input type="text" id="bl" value="Recife, PE" style="flex:1;min-width:120px" aria-label="Local"><button class="btn">Abrir no Indeed</button></form>
   <div class="chips" id="presets"></div>
-  <div id="bmsg"></div>
-  <div class="list" id="res" style="margin-top:12px"></div>
+  <h2 style="margin-top:22px">Achei uma vaga: analisar</h2>
+  <p class="sub" style="margin:6px 0 10px">Cole o texto da vaga (de qualquer site ou do WhatsApp). O app compara com o seu currículo na hora.</p>
+  <form id="fCola" style="border:1.5px solid var(--line);border-radius:10px;padding:14px">
+    <div class="g" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px"><label class="f">Cargo<input type="text" name="titulo" required></label><label class="f">Empresa<input type="text" name="empresa"></label><label class="f" style="grid-column:1/-1">Link (opcional)<input type="url" name="link" placeholder="https://"></label><label class="f" style="grid-column:1/-1">Texto da vaga<textarea name="texto" placeholder="Cole aqui a descrição, requisitos, salário…"></textarea></label></div>
+    <button class="btn em">Analisar e salvar</button>
+  </form>
 </div>
 
-<!-- ================= ABA E-MAILS (Gmail) ================= -->
-<div id="v-emails" class="view" hidden>
-  <div class="top"><div><h1>E-mails de vagas</h1><div class="sub">Lê o seu Gmail atrás de retornos, entrevistas, candidaturas e alertas. Só leitura: o app não envia nada.</div></div><button class="btn em" id="lerEmails">Atualizar</button></div>
-  <div class="chips" id="efiltros"></div>
-  <div id="emsg"></div>
-  <div class="list" id="elist" style="margin-top:12px"></div>
-</div>
-
-<!-- ================= ABA PERFIL (currículo + kit) ================= -->
+<!-- ================= PERFIL ================= -->
 <div id="v-perfil" class="view" hidden>
   <div class="top"><div><h1>Meu perfil</h1><div class="sub">Currículo, Instagram profissional, checklist e textos prontos.</div></div><button class="btn ghost" id="editPerfil">Editar meus dados</button></div>
   <article class="cv" id="cv"></article>
-  <div class="row" style="margin-top:12px"><button class="btn" id="copiarCv">Copiar currículo em texto</button><button class="btn ghost" id="copiarIg">Copiar link do Instagram</button><button class="btn ghost" id="cmpIndeed">Comparar com meu perfil do Indeed</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="copiarCv">Copiar currículo em texto</button><button class="btn ghost" id="copiarIg">Copiar link do Instagram</button></div>
   <div class="two">
     <section><h2>Checklist até janeiro</h2><div class="sub" id="chkTxt"></div><ul class="check" id="check"></ul></section>
     <section><h2>Textos prontos</h2><div id="textos"></div></section>
   </div>
+  <section><h2>Chave e backup</h2>
+    <p class="sub">Seus dados ficam neste celular. Faça um backup de vez em quando (copie e guarde nas Notas).</p>
+    <div class="row" style="margin-top:10px"><button class="btn ghost" id="trocarChave">Trocar chave do robô</button><button class="btn ghost" id="backup">Copiar backup</button><button class="btn ghost" id="restaurar">Restaurar backup</button></div>
+  </section>
 </div>
 
 </main>
 
 <nav class="tabs" aria-label="Seções">
   <a href="#hoje" data-v="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoje</a>
-  <a href="#vagas" data-v="vagas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Vagas</a>
-  <a href="#buscar" data-v="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Indeed</a>
-  <a href="#emails" data-v="emails"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>E-mails</a>
+  <a href="#vagas" data-v="vagas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Vagas<span class="badge" id="bVagas" hidden></span></a>
+  <a href="#caixa" data-v="caixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 13h4l2 3h4l2-3h4"/><path d="M5 5h14l2 8v6H3v-6z"/></svg>Caixa<span class="badge" id="bCaixa" hidden></span></a>
+  <a href="#buscar" data-v="buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar</a>
   <a href="#perfil" data-v="perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Perfil</a>
 </nav>
 
-<!-- Janela 1: criar/editar vaga -->
+<!-- Janela 1: editar vaga -->
 <div class="ov" id="ov"><form class="sheet" id="fe">
   <div class="row" style="justify-content:space-between"><h2 id="feT">Vaga</h2><button type="button" class="btn ghost sm" data-close>Fechar</button></div>
   <div class="g">
-    <label class="full">Cargo<input type="text" name="titulo" required></label>
-    <label>Empresa<input type="text" name="empresa"></label>
-    <label>Local<input type="text" name="local"></label>
-    <label class="full">Link da vaga<input type="url" name="link" placeholder="https://"></label>
-    <label>Salário<input type="text" name="salario"></label>
-    <label>Status<select name="status"></select></label>
-    <label>Prazo para enviar<input type="date" name="prazo"></label>
-    <label>Enviei em<input type="date" name="candidatadoEm"></label>
-    <label>Próxima ação<input type="text" name="proxAcao" placeholder="Ex.: cobrar retorno"></label>
-    <label>Data da próxima ação<input type="date" name="proxData"></label>
-    <label>Data da entrevista<input type="date" name="entrevistaData"></label>
-    <label>Hora da entrevista<input type="time" name="entrevistaHora"></label>
-    <label class="full">Notas<textarea name="notas"></textarea></label>
+    <label class="f full">Cargo<input type="text" name="titulo" required></label>
+    <label class="f">Empresa<input type="text" name="empresa"></label>
+    <label class="f">Local<input type="text" name="local"></label>
+    <label class="f full">Link da vaga<input type="url" name="link" placeholder="https://"></label>
+    <label class="f">Salário<input type="text" name="salario"></label>
+    <label class="f">Status<select name="status"></select></label>
+    <label class="f">E-mail da empresa<input type="email" name="email"></label>
+    <label class="f">Prazo para enviar<input type="date" name="prazo"></label>
+    <label class="f">Enviei em<input type="date" name="candidatadoEm"></label>
+    <label class="f">Empresa viu em<input type="date" name="visualizadaDia"></label>
+    <label class="f">Próxima ação<input type="text" name="proxAcao" placeholder="Ex.: cobrar retorno"></label>
+    <label class="f">Data da próxima ação<input type="date" name="proxData"></label>
+    <label class="f">Data da entrevista<input type="date" name="entrevistaData"></label>
+    <label class="f">Hora da entrevista<input type="time" name="entrevistaHora"></label>
+    <label class="f full">Notas<textarea name="notas"></textarea></label>
   </div>
-  <div class="row" style="justify-content:space-between"><div class="row"><button type="button" class="btn ghost sm" id="feDel">Excluir</button><button type="button" class="btn ghost sm" id="feAgenda">Pôr entrevista na Google Agenda</button></div><button class="btn em">Salvar</button></div>
+  <div class="row" style="justify-content:space-between"><button type="button" class="btn ghost sm" id="feDel">Excluir</button><button class="btn em">Salvar</button></div>
 </form></div>
 
-<!-- Janela 2: informações (detalhes da vaga, empresa, e-mail, perfil Indeed) -->
+<!-- Janela 2: informações (análise) -->
 <div class="ov" id="ov2"><div class="sheet">
-  <div class="row" style="justify-content:space-between;align-items:flex-start"><h2 id="infoT"></h2><button type="button" class="btn ghost sm" data-close>Fechar</button></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><h2 id="infoT"></h2><button type="button" class="btn ghost sm" data-close>Fechar</button></div>
   <div id="infoB" style="margin-top:10px"></div>
-  <div class="row" id="infoA" style="margin-top:12px"></div>
+  <div class="row" id="infoA" style="margin-top:14px"></div>
 </div></div>
 
-<!-- Janela 3: editar dados pessoais do currículo -->
+<!-- Janela 3: meus dados -->
 <div class="ov" id="ov3"><form class="sheet" id="fp">
   <div class="row" style="justify-content:space-between"><h2>Meus dados</h2><button type="button" class="btn ghost sm" data-close>Fechar</button></div>
   <div class="g">
-    <label class="full">Nome<input type="text" name="nome"></label>
-    <label class="full">Título do currículo<input type="text" name="titulo"></label>
-    <label>Cidade<input type="text" name="cidade"></label>
-    <label>Telefone / WhatsApp<input type="tel" name="telefone" placeholder="(81) 9xxxx-xxxx"></label>
-    <label>E-mail<input type="email" name="email"></label>
-    <label>Instagram profissional<input type="text" name="instagram" placeholder="riquelme.dev"></label>
-    <label class="full">GitHub (usuário)<input type="text" name="github"></label>
-    <label class="full">Resumo profissional<textarea name="resumo" style="min-height:140px"></textarea></label>
+    <label class="f full">Nome<input type="text" name="nome"></label>
+    <label class="f full">Título do currículo<input type="text" name="titulo"></label>
+    <label class="f">Cidade<input type="text" name="cidade"></label>
+    <label class="f">Telefone / WhatsApp<input type="tel" name="telefone" placeholder="(81) 9xxxx-xxxx"></label>
+    <label class="f">E-mail<input type="email" name="email"></label>
+    <label class="f">Instagram profissional<input type="text" name="instagram" placeholder="riquelme.dev"></label>
+    <label class="f full">GitHub (usuário)<input type="text" name="github"></label>
+    <label class="f full">Resumo profissional<textarea name="resumo" style="min-height:140px"></textarea></label>
   </div>
-  <p class="note">Seus dados ficam salvos na sua conta (dentro do Claude) ou só neste aparelho (fora dele). Telefone e data de nascimento nunca vão para o GitHub.</p>
+  <p class="note">Ficam só neste celular. Telefone e data de nascimento nunca vão para o GitHub.</p>
   <div class="row" style="justify-content:flex-end"><button class="btn em">Salvar</button></div>
+</form></div>
+
+<!-- Janela 4: colar texto (notificações do Indeed / restaurar backup) -->
+<div class="ov" id="ov4"><form class="sheet" id="fTexto">
+  <div class="row" style="justify-content:space-between"><h2 id="txT">Colar</h2><button type="button" class="btn ghost sm" data-close>Fechar</button></div>
+  <p class="sub" id="txS" style="margin:8px 0"></p>
+  <textarea name="t" style="min-height:220px"></textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn em">Importar</button></div>
 </form></div>
 <div class="toast" id="toast"></div>
 
@@ -253,86 +285,136 @@ nav.tabs a svg{width:22px;height:22px}nav.tabs a[aria-current=page]{color:var(--
    0. UTILITÁRIOS
    ===================================================================== */
 const $=s=>document.querySelector(s);
-// esc(): todo texto que vem de fora (Indeed, Gmail, banco) passa por aqui antes de virar HTML
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// safe(): só aceita links https (bloqueia javascript: e afins)
 const safe=u=>/^https:\/\//i.test(String(u||''))?String(u):'';
-const uid=()=>'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
+// hash e ids: IGUAIS aos de scripts/feed.mjs (o robô gera os mesmos ids)
+const hash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.codePointAt(0))>>>0;return h.toString(36)};
+const idVaga=(t,e)=>'v-'+hash(norm(t)+'|'+norm(e));
+const idNotif=n=>'n-'+hash([n.tipo,norm(n.empresa),norm(n.vaga)].join('|'));
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 const hoje=()=>iso(new Date());
 const addDias=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
 const br=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
 const semanaIni=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
-const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const diasDesde=s=>s?Math.floor((Date.now()-new Date(s.length>10?s:s+'T12:00'))/864e5):null;
+function atras(s){if(!s)return'';const m=Math.round((Date.now()-new Date(s))/6e4);if(m<1)return'agora';if(m<60)return'há '+m+' min';const h=Math.round(m/60);if(h<24)return'há '+h+' h';const d=Math.round(h/24);return d===1?'ontem':d<30?'há '+d+' dias':new Date(s).toLocaleDateString('pt-BR')}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)}
 function copiar(t,ok){navigator.clipboard.writeText(t).then(()=>toast(ok||'Copiado'),()=>toast('Não deu pra copiar: segure no texto e copie'))}
+const mailto=(para,assunto,corpo)=>'mailto:'+encodeURIComponent(para||'')+'?subject='+encodeURIComponent(assunto||'')+'&body='+encodeURIComponent(corpo||'');
 
 /* =====================================================================
    1. ESTADO E DADOS PADRÃO
    ===================================================================== */
-const ST=[['salva','Salva'],['candidatei','Candidatei'],['entrevista','Entrevista'],['oferta','Oferta'],['encerrada','Encerrada']];
+const ST=[['nova','Nova'],['salva','Quero'],['candidatei','Candidatei'],['entrevista','Entrevista'],['oferta','Oferta'],['encerrada','Encerrada']];
 const stName=k=>(ST.find(s=>s[0]===k)||ST[0])[1];
-const LS='rumo-emprego-v1';
-
-// Currículo padrão (do PDF do Iago). Telefone fica vazio aqui de propósito:
-// ele é preenchido em "Editar meus dados" e salvo só na conta/aparelho.
-const PERFIL_PADRAO={
-  nome:'Iago Riquelme da Silva Custodio',
-  titulo:'Apoio Administrativo · Rotinas de Pessoal · Controle Documental',
-  cidade:'Recife, Pernambuco',email:'iagoriquelme418@gmail.com',telefone:'',
-  instagram:'riquelme.dev',github:'RiquelmeDevCoders',
+const REC={candidatar:['Candidate-se','ok'],tentar:['Vale tentar','am'],pular:['Pular','']};
+const LS='rumo-emprego-v3',LS_CHAVE='rumo-chave',LS_FEED='rumo-feed';
+const PERFIL_PADRAO={nome:'Iago Riquelme da Silva Custodio',titulo:'Apoio Administrativo · Rotinas de Pessoal · Controle Documental',cidade:'Recife, Pernambuco',email:'iagoriquelme418@gmail.com',telefone:'',instagram:'riquelme.dev',github:'RiquelmeDevCoders',
   resumo:'Jovem profissional com Ensino Médio completo, formação técnica concluída em Análise e Desenvolvimento de Sistemas pelo SENAI e graduação tecnológica em andamento na mesma área, pela UNINASSAU. No Exército Brasileiro, adquiri experiência prática em três setores administrativos — Seção de Pessoal (S1), Fiscalização Administrativa e Seção de Pagamentos —, com rotinas documentais, controle de registros e cumprimento de prazos e procedimentos. Também desenvolvo sites, sistemas web e planilhas de controle para pequenos negócios (@riquelme.dev). Sou organizado, disciplinado e atento aos detalhes, aprendo com facilidade e tenho postura proativa.',
-  objetivo:'Atuar em funções administrativas, operacionais, de apoio ou de tecnologia, contribuindo com organização, responsabilidade e atenção aos procedimentos, seguindo aprendendo e crescendo profissionalmente junto à empresa.'
-};
+  objetivo:'Atuar em funções administrativas, operacionais, de apoio ou de tecnologia, contribuindo com organização, responsabilidade e atenção aos procedimentos, seguindo aprendendo e crescendo profissionalmente junto à empresa.'};
 const EXPERIENCIAS=[
   {cargo:'S1 — Seção de Pessoal',org:'Exército Brasileiro',quando:'Atual',itens:['Execução de rotinas administrativas e de pessoal, com organização e atualização de documentos e registros','Controle de informações, dados e planilhas, zelando pela consistência dos registros da seção','Atendimento e orientação de militares sobre demandas e procedimentos administrativos','Organização de processos internos e acompanhamento de pendências até a conclusão']},
   {cargo:'Fisc Adm — Fiscalização Administrativa',org:'Exército Brasileiro',quando:'Atual',itens:['Apoio às rotinas administrativas e aos processos de gestão da Organização Militar','Organização e conferência de documentos administrativos','Acompanhamento da documentação da administração patrimonial','Apoio às atividades de fiscalização, com atenção às normas e prazos']},
   {cargo:'Furriel — Seção de Pagamentos',org:'Exército Brasileiro',quando:'Anterior',itens:['Apoio às rotinas administrativas relacionadas a pagamentos','Organização e conferência de informações, com atenção aos detalhes','Controle de documentos e atualização de registros']},
-  {cargo:'Desenvolvedor web freelancer',org:'riquelme.dev',quando:'Atual',itens:['Sites responsivos para comércios e profissionais de Recife (adegas, barbearia, loja de roupas, fotógrafo, videomaker)','Sistemas web internos de controle de registros e escalas','Planilhas de controle de estoque e finanças no Google Planilhas','Portfólio no Instagram @riquelme.dev e no GitHub']}
-];
+  {cargo:'Desenvolvedor web freelancer',org:'riquelme.dev',quando:'Atual',itens:['Sites responsivos para comércios e profissionais de Recife (adegas, barbearia, loja de roupas, fotógrafo, videomaker)','Sistemas web internos de controle de registros e escalas','Planilhas de controle de estoque e finanças no Google Planilhas','Portfólio no Instagram @riquelme.dev e no GitHub']}];
 const FORMACAO=[['Tecnólogo em Análise e Desenvolvimento de Sistemas','UNINASSAU · Em andamento'],['Técnico em Análise e Desenvolvimento de Sistemas','SENAI · Concluído'],['Ensino Médio','Concluído']];
 const COMPETENCIAS=['Organização administrativa','Gestão e controle de documentos','Controle de processos administrativos','Excel / Google Planilhas','HTML, CSS e JavaScript','Atenção aos detalhes','Cumprimento de prazos','Trabalho em equipe','Comunicação','Disciplina','Proatividade','Facilidade de aprendizado'];
 
-let vagas=[],cfg={saida:'2027-01-31',meta:10,check:{},vistos:[]},perfil={...PERFIL_PADRAO};
-let db=null,mcp=null;              // capacidades do Claude (null = modo local)
-let filtro='todas',efiltro='todos',editId=null,delArm=false;
-let res=[];                         // resultados atuais do Indeed (busca avulsa ou varredura)
-let emails=[];                      // e-mails encontrados no Gmail
+let vagas=[],notifsLocal=[],cfg={saida:'2027-01-31',meta:10,check:{},lidas:{}},perfil={...PERFIL_PADRAO},feed=null;
+let filtro='nova',cfiltro='todas',editId=null,delArm=false,modoTexto='';
 
 /* =====================================================================
-   2. PERSISTÊNCIA
-   - Dentro do Claude: banco "db" (coleção vagas/*, documentos app/config e app/perfil)
-   - Fora do Claude: localStorage (só neste aparelho)
-   Sempre gravamos também no localStorage como cópia rápida.
+   2. PERSISTÊNCIA LOCAL (localStorage, com try/catch)
    ===================================================================== */
-function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){vagas=d.vagas||[];cfg={...cfg,...(d.cfg||{})};perfil={...perfil,...(d.perfil||{})}}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({vagas,cfg,perfil}))}catch(e){}}
-async function putVaga(v){
-  v.atualizado=new Date().toISOString();
-  const i=vagas.findIndex(x=>x.id===v.id);if(i<0)vagas.push(v);else vagas[i]=v;
-  saveLocal();render();
-  if(db){const {id,...body}=v;try{await db.collection('vagas').doc(id).set(body)}catch(e){toast(e&&e.code==='quota_exceeded'?'Limite de vagas atingido: exclua algumas.':'Não deu pra salvar online agora.')}}
-}
-async function delVaga(id){vagas=vagas.filter(x=>x.id!==id);saveLocal();render();if(db){try{await db.collection('vagas').doc(id).delete()}catch(e){toast('Não deu pra excluir online agora.')}}}
-// config e perfil: gravação "agrupada" (espera 800ms sem mudanças antes de salvar)
-const timers={};
-function putDoc(nome,obj){saveLocal();render();clearTimeout(timers[nome]);timers[nome]=setTimeout(async()=>{if(db){try{await db.doc('app/'+nome).set(obj)}catch(e){}}},800)}
-const putCfg=()=>putDoc('config',cfg),putPerfil=()=>putDoc('perfil',perfil);
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){vagas=d.vagas||[];notifsLocal=d.notifsLocal||[];cfg={...cfg,...(d.cfg||{})};perfil={...perfil,...(d.perfil||{})}}feed=JSON.parse(localStorage.getItem(LS_FEED)||'null')}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({vagas,notifsLocal,cfg,perfil}))}catch(e){toast('Memória do celular cheia: faça um backup')}}
+const getChave=()=>{try{return localStorage.getItem(LS_CHAVE)||''}catch(e){return''}};
+function putVaga(v){v.atualizado=new Date().toISOString();const i=vagas.findIndex(x=>x.id===v.id);if(i<0)vagas.push(v);else vagas[i]=v;saveLocal();render()}
+function delVaga(id){vagas=vagas.filter(x=>x.id!==id);saveLocal();render()}
+function putCfg(){saveLocal();render()}
 
 /* =====================================================================
-   3. NOTA DE COMPATIBILIDADE (1 a 3) — compara o título da vaga com o perfil
+   3. FEED DO ROBÔ: baixar, decifrar (Web Crypto) e juntar
+   Formato e algoritmo explicados em docs/DADOS.md e scripts/feed.mjs
    ===================================================================== */
-const BOM=['administrativ','pessoal',' dp','rh','recursos humanos','estagi','estagio','aprendiz','junior','jr','sem experiencia','suporte','auxiliar','assistente','front','web','desenvolv','ti ','faturamento','escritorio','documental','backoffice'];
-const RUIM=['senior','sr','pleno','especialista','coordenador','gerente','supervisor','professor','engenheir','medic','enfermeir','motorista','mediador','tecnico de enfermagem','.net','java ','analista de dados sr'];
-function nota(r){
-  const t=' '+norm(r.titulo)+' ';
-  if(RUIM.some(w=>t.includes(' '+w)||t.includes(w+' ')))return 1;
-  const p=BOM.filter(w=>t.includes(w)).length;
-  return p>=2?3:p===1?2:1;
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function decifrar(env,senha){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:unb64(env.salt),iterations:env.iter||200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(env.iv)},k,unb64(env.dados))));
+}
+let baixando=false,ultimaBaixa=0;
+async function baixarFeed(manual){
+  const ch=getChave();if(!ch){$('#fChave').hidden=false;render();return}
+  if(baixando)return;baixando=true;$('#atualizar').disabled=true;
+  try{
+    const r=await fetch('dados/feed.enc.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('http');
+    const env=await r.json();
+    try{feed=await decifrar(env,ch)}catch(e){$('#fChave').hidden=false;$('#chaveMsg').innerHTML='<div class="err">Chave errada. Confira e digite de novo.</div>';return}
+    $('#fChave').hidden=true;ultimaBaixa=Date.now();
+    try{localStorage.setItem(LS_FEED,JSON.stringify(feed))}catch(e){}
+    juntarFeed();if(manual)toast('Atualizado: '+atras(feed.atualizado));
+  }catch(e){if(manual)toast('Sem internet ou arquivo indisponível. Mostrando a última cópia.')}
+  finally{baixando=false;$('#atualizar').disabled=false;render()}
+}
+// campos que o robô controla (os seus — status, notas, datas — nunca são sobrescritos)
+const CAMPOS_ROBO=['titulo','empresa','local','link','salario','tipo','publicada','fonte','nota','nivel','recomendacao','analise','contato','encontradaEm'];
+function todasNotifs(){const m=new Map();[...(feed?.notificacoes||[]),...notifsLocal].forEach(n=>{n.id=n.id||idNotif(n);if(!m.has(n.id))m.set(n.id,n)});return [...m.values()].sort((a,b)=>(b.quando||'').localeCompare(a.quando||''))}
+const limpaEmp=s=>norm(s).replace(/\b(ltda|me|eireli|s\.?a\.?|confidencial|empresa|-|–)\b/g,'').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+const mesmaEmpresa=(a,b)=>{const x=limpaEmp(a),y=limpaEmp(b);return !!x&&!!y&&(x===y||x.includes(y)||y.includes(x))};
+function juntarFeed(){
+  if(feed)for(const fv of feed.vagas||[]){
+    const lv=vagas.find(v=>v.id===fv.id);
+    if(!lv)vagas.push({...fv,status:'nova'});
+    else{CAMPOS_ROBO.forEach(k=>{if(fv[k]!=null)lv[k]=fv[k]});if(!lv.prazo&&fv.prazo)lv.prazo=fv.prazo}
+  }
+  aplicarNotifs();saveLocal();
+}
+// Notificações viram informação nas vagas: "empresa viu", "convite", "entrevista"
+function aplicarNotifs(){
+  for(const n of todasNotifs()){
+    if(n.tipo==='visualizou'){
+      const dia=(n.quando||new Date().toISOString());
+      let v=vagas.find(x=>x.status!=='nova'&&mesmaEmpresa(x.empresa,n.empresa));
+      if(!v){v={id:'c-'+hash(limpaEmp(n.empresa)),titulo:n.vaga||'Candidatura pelo Indeed',empresa:n.empresa,status:'candidatei',fonte:'Indeed',criado:new Date().toISOString(),notas:'Criada sozinha porque a empresa viu sua candidatura no Indeed. Toque em Editar e ponha o cargo.'};vagas.push(v)}
+      if(!v.visualizadaEm||dia<v.visualizadaEm)v.visualizadaEm=dia;
+      if(v.status==='salva'||v.status==='nova')v.status='candidatei';
+    }else if(n.tipo==='convite'&&n.vaga){
+      const id=idVaga(n.vaga,n.empresa);let v=vagas.find(x=>x.id===id);
+      if(!v){v={id,titulo:n.vaga,empresa:n.empresa,local:n.local||'',status:'nova',fonte:'Convite Indeed',encontradaEm:n.quando,criado:new Date().toISOString()};v.analise=analiseRapida(v,n.texto||'');Object.assign(v,notaDe(v.analise));vagas.push(v)}
+      v.convite=true;
+    }else if(['entrevista','mensagem','retorno'].includes(n.tipo)){
+      const v=vagas.find(x=>mesmaEmpresa(x.empresa,n.empresa));
+      if(v){v.respondeu=true;if(n.tipo==='entrevista'&&!['oferta','encerrada'].includes(v.status))v.status='entrevista'}
+    }
+  }
 }
 
 /* =====================================================================
-   4. ABA HOJE
+   4. ANÁLISE RÁPIDA (no celular) — usada quando a vaga não veio do robô
+   O robô faz a análise completa lendo a descrição; esta é pelas palavras.
+   ===================================================================== */
+const MAPA=[[/administrativ|escritorio|documental|backoffice|auxiliar|assistente/,'Rotinas administrativas na S1 e na Fiscalização Administrativa'],[/pessoal|\bdp\b|\brh\b|recursos humanos|folha|admiss/,'Experiência real na Seção de Pessoal (S1)'],[/financeir|pagament|faturament|contas a|fiscal|contab/,'Conferência de dados e rotinas de pagamento (Furriel, Seção de Pagamentos)'],[/suporte|\bti\b|tecnologia|sistemas|help ?desk|informatica/,'Técnico em ADS (SENAI) e Tecnólogo em ADS em andamento'],[/desenvolv|\bweb\b|front|programa|html|javascript|software|site/,'Sites e sistemas para clientes com HTML, CSS e JavaScript (@riquelme.dev)'],[/estagi|intern/,'Cursa Tecnólogo em ADS: atende ao requisito de estudante'],[/aprendiz/,'Ensino Médio completo e idade dentro da faixa do Jovem Aprendiz'],[/atendimento|recepc|\bsac\b|cliente/,'Atendimento e orientação de pessoas sobre procedimentos (S1)'],[/planilha|excel|estoque|dados|office/,'Planilhas de controle e estoque (Excel / Google Planilhas)'],[/remot|home office|desde casa|remote/,'Remoto: dá para trabalhar de Recife'],[/sem experiencia|primeiro emprego/,'Não exige experiência anterior']];
+const FALTAS=[[/ingles|english|bilingual|bilingue|fluent/,'Inglês avançado/fluente'],[/espanhol|spanish/,'Espanhol fluente'],[/senior|\bsr\b|pleno|especialista|coordenad|gerente|supervisor/,'Nível de experiência acima do seu (pleno, sênior ou gestão)'],[/vendas|\bsales\b|comercial|telemarketing|cold call/,'Experiência em vendas'],[/\bcnh\b|carteira de motorista|habilitacao/,'CNH (carteira de motorista)'],[/ensino superior completo|graduacao completa|formado em/,'Ensino superior completo'],[/nicaragua|mexico|colombia|estados unidos|\busa\b|portugal|philippines|filipinas/,'Vaga para outro país']];
+function analiseRapida(v,texto){
+  const t=' '+norm((v.titulo||'')+' '+(v.local||'')+' '+(texto||''))+' ';
+  const combina=[...new Set(MAPA.filter(([re])=>re.test(t)).map(x=>x[1]))];
+  const falta=[...new Set(FALTAS.filter(([re])=>re.test(t)).map(x=>x[1]))];
+  const sal=(String(texto||'').match(/R\$\s?[\d.]+(,\d{2})?/)||[''])[0];
+  const score=Math.max(5,Math.min(90,35+combina.length*12-falta.length*22));
+  const rec=score>=65?'candidatar':score>=40?'tentar':'pular';
+  return {tipo:'rapida',
+    resumo:(rec==='candidatar'?'Combina bem com o seu currículo. ':rec==='tentar'?'Combina em parte. ':'Combina pouco com o seu perfil agora. ')+(combina.length?'Pontos a seu favor: '+combina.slice(0,2).join('; ').toLowerCase()+'. ':'')+(falta.length?'Atenção: '+falta.join(', ').toLowerCase()+'. ':'')+'Análise rápida feita no celular pelas palavras da vaga; abra a vaga para confirmar.',
+    combina,falta,requisitos:[],beneficios:[],salarioComentario:sal?('A vaga cita '+sal+'. Seu mínimo é R$ 1.800.'):'Salário não informado.',
+    comoCandidatar:v.link?'Pelo link da vaga.':'Veja na descrição como enviar (e-mail, WhatsApp ou site).',dicas:[],mensagem:msgPadrao(v),score,rec};
+}
+const notaDe=a=>({nota:a.score,nivel:a.score>=65?3:a.score>=40?2:1,recomendacao:a.rec});
+function msgPadrao(v){const ig='@'+(perfil.instagram||'riquelme.dev').replace(/^@/,'');return `Olá, tudo bem?\n\nTenho interesse na vaga de ${v.titulo||'[vaga]'}${v.empresa?' da '+v.empresa:''}.\n\nAtuo em rotinas administrativas no Exército Brasileiro (Seção de Pessoal – S1, Fiscalização Administrativa e Seção de Pagamentos), com documentos, registros, planilhas e prazos. Sou técnico em Análise e Desenvolvimento de Sistemas (SENAI) e curso o Tecnólogo em ADS (UNINASSAU). Também desenvolvo sites e planilhas para pequenos negócios — trabalhos no meu Instagram profissional ${ig}.\n\nMeu tempo de serviço termina em janeiro, com disponibilidade a partir daí. Envio meu currículo em anexo.\n\nAtenciosamente,\n${perfil.nome}\n${perfil.telefone?perfil.telefone+' · ':''}${perfil.email}`}
+
+/* =====================================================================
+   5. ABA HOJE
    ===================================================================== */
 function renderHoje(){
   $('#saida').value=cfg.saida||'';$('#meta').value=cfg.meta||10;
@@ -341,317 +423,242 @@ function renderHoje(){
   $('#diasTxt').textContent=d==null?'defina a data da saída':d>0?(d===1?'dia até sair do Exército':'dias até sair do Exército'):'Você já está no mercado. Bora!';
   const ini=semanaIni(),sem=vagas.filter(v=>v.candidatadoEm&&v.candidatadoEm>=ini).length,meta=+cfg.meta||10;
   $('#semana').textContent=sem+' / '+meta;$('#semBar').style.width=Math.min(100,sem/meta*100)+'%';
-  const env=vagas.filter(v=>v.candidatadoEm),resp=env.filter(v=>['entrevista','oferta'].includes(v.status)||v.respondeu);
-  $('#sSal').textContent=vagas.filter(v=>v.status==='salva').length;
-  $('#sCand').textContent=env.length;
-  $('#sEnt').textContent=vagas.filter(v=>v.status==='entrevista'||v.status==='oferta').length;
+  const env=vagas.filter(v=>['candidatei','entrevista','oferta'].includes(v.status)||v.candidatadoEm);
+  const resp=env.filter(v=>['entrevista','oferta'].includes(v.status)||v.respondeu);
+  const novas=vagas.filter(v=>v.status==='nova'&&(v.nivel||1)>=2).sort((a,b)=>(b.nota||0)-(a.nota||0));
+  $('#sNova').textContent=novas.length;$('#sCand').textContent=env.length;
+  $('#sViu').textContent=vagas.filter(v=>v.visualizadaEm).length;
+  $('#sEnt').textContent=vagas.filter(v=>['entrevista','oferta'].includes(v.status)).length;
   $('#sTaxa').textContent=env.length?Math.round(resp.length/env.length*100)+'%':'—';
-  // agenda: prazos de envio, próximas ações e entrevistas
-  const ag=[];
+  const r=feed?.resumo;
+  $('#robo').hidden=!feed;
+  if(feed)$('#robo').innerHTML=`<div class="row" style="justify-content:space-between"><b>🤖 Robô · atualizado ${esc(atras(feed.atualizado))}</b><span class="sub">${esc(feed.vagas?.length||0)} vagas · ${esc(feed.notificacoes?.length||0)} notificações · ${esc(feed.emails?.length||0)} e-mails</span></div>${r?.texto?`<p style="margin:6px 0 0">${esc(r.texto)}</p>`:''}${r?.destaques?.length?`<ul>${r.destaques.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`;
+  $('#novas').innerHTML=novas.slice(0,5).map(card).join('')||`<div class="empty">${getChave()?'Nenhuma vaga nova boa agora. O robô passa de novo mais tarde.':'Digite sua chave lá em cima para receber as vagas.'}</div>`;
+  const vis=todasNotifs().filter(n=>n.tipo==='visualizou').slice(0,5);
+  $('#viram').innerHTML=vis.map(n=>`<li><div class="ic">👀</div><div><b>${esc(n.empresa)}</b><div class="sub">viu sua candidatura · ${esc(atras(n.quando))}</div></div></li>`).join('')||'<li><div class="ic">·</div><div class="sub">Quando uma empresa abrir seu currículo no Indeed, aparece aqui.</div></li>';
+  const ag=[],h=hoje();
   vagas.forEach(v=>{if(v.status==='encerrada')return;
-    if(v.status==='salva'&&v.prazo)ag.push({d:v.prazo,t:'Enviar currículo: '+v.titulo,s:v.empresa,v});
+    if(['nova','salva'].includes(v.status)&&v.prazo&&v.prazo>=addDias(h,-1))ag.push({d:v.prazo,t:'Enviar currículo: '+v.titulo,s:v.empresa,v});
     if(v.entrevistaData)ag.push({d:v.entrevistaData,t:'Entrevista'+(v.entrevistaHora?' às '+v.entrevistaHora:'')+': '+v.titulo,s:v.empresa,v});
     else if(v.proxData)ag.push({d:v.proxData,t:(v.proxAcao||'Próxima ação')+': '+v.titulo,s:v.empresa,v})});
   ag.sort((a,b)=>a.d<b.d?-1:1);
-  const h=hoje();
-  $('#agenda').innerHTML=ag.slice(0,8).map(a=>`<li><div class="d">${a.d<h?'Atrasado':a.d===h?'Hoje':br(a.d)}<small>${a.d<=h?br(a.d):''}</small></div><div><b>${esc(a.t)}</b><div class="sub">${esc(a.s)}</div><button class="btn ghost sm" data-ed="${esc(a.v.id)}" style="margin-top:6px">Abrir</button></div></li>`).join('')||'<li><div class="d">—</div><div class="sub">Nada agendado. Quando marcar uma vaga como enviada, o app agenda a cobrança de retorno pra 7 dias depois.</div></li>';
-  const top=vagas.filter(v=>v.status==='salva').sort((a,b)=>(b.fit||0)-(a.fit||0)||((a.prazo||'9')<(b.prazo||'9')?-1:1)).slice(0,4);
-  $('#top').innerHTML=top.map(card).join('')||'<div class="empty">Nenhuma vaga salva ainda. Toque em “Varrer o Indeed agora”.</div>';
+  $('#agenda').innerHTML=ag.slice(0,8).map(a=>`<li><div class="d">${a.d<h?'Atrasado':a.d===h?'Hoje':br(a.d)}<small>${a.d<=h?br(a.d):''}</small></div><div><b>${esc(a.t)}</b><div class="sub">${esc(a.s)}</div><button class="btn ghost sm" data-ed="${esc(a.v.id)}" style="margin-top:6px">Abrir</button></div></li>`).join('')||'<li><div class="d">—</div><div class="sub">Nada agendado. Ao tocar em “Enviei ✓”, o app agenda a cobrança de retorno para 7 dias depois.</div></li>';
 }
 
 /* =====================================================================
-   5. ABA VAGAS (lista, filtros, cartões)
+   6. ABA VAGAS
    ===================================================================== */
+function statusVisto(v){
+  if(v.visualizadaEm)return `<span class="tag ok">👀 Empresa viu · ${esc(atras(v.visualizadaEm))}</span>`;
+  if(v.status==='candidatei'&&v.candidatadoEm){const n=diasDesde(v.candidatadoEm);return `<span class="tag ${n>=10?'hot':''}">Ainda não viu · ${n} ${n===1?'dia':'dias'}</span>`}
+  return '';
+}
+const cobrar=v=>`Olá, tudo bem?\n\nMe candidatei à vaga de ${v.titulo}${v.candidatadoEm?' no dia '+br(v.candidatadoEm):''} e gostaria de saber se o processo seletivo já tem alguma novidade. Continuo muito interessado.\n\nObrigado!\n${perfil.nome}`;
+function gcal(v){const hh=v.entrevistaHora||'09:00',ini=(v.entrevistaData+'T'+hh).replace(/[-:]/g,'')+'00',d=new Date(v.entrevistaData+'T'+hh);d.setHours(d.getHours()+1);const fim=iso(d).replace(/-/g,'')+'T'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+'00';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('💼 Entrevista — '+v.titulo+(v.empresa?' ('+v.empresa+')':''))+'&dates='+ini+'/'+fim+'&ctz=America/Recife&details='+encodeURIComponent([v.link,v.notas,'Leve currículo impresso e documento com foto.'].filter(Boolean).join('\n'))}
 function card(v){
-  const l=safe(v.link),h=hoje(),urg=v.status==='salva'&&v.prazo&&v.prazo<=addDias(h,1);
+  const l=safe(v.link),h=hoje(),rc=REC[v.recomendacao],email=v.email||v.contato?.email,urg=['nova','salva'].includes(v.status)&&v.prazo&&v.prazo<=addDias(h,1)&&v.prazo>=h;
+  const acoes=[];
+  if(v.status==='nova')acoes.push(`<button class="btn em sm" data-quero="${esc(v.id)}">Quero</button>`,`<button class="btn ghost sm" data-pula="${esc(v.id)}">Descartar</button>`);
+  if(v.status==='salva')acoes.push(`<button class="btn em sm" data-env="${esc(v.id)}">Enviei ✓</button>`);
+  if(v.status==='candidatei')acoes.push(`<button class="btn sm" data-ent="${esc(v.id)}">Fui chamado</button>`);
+  if(email&&['nova','salva'].includes(v.status))acoes.push(`<a class="btn ghost sm" href="${esc(mailto(email,v.titulo+' — '+perfil.nome,v.analise?.mensagem||msgPadrao(v)))}">Enviar e-mail</a>`);
+  if(email&&v.status==='candidatei')acoes.push(`<a class="btn ghost sm" href="${esc(mailto(email,'Candidatura — '+v.titulo,cobrar(v)))}">Cobrar retorno</a>`);
+  if(v.status==='entrevista'&&v.entrevistaData)acoes.push(`<a class="btn ghost sm" href="${esc(gcal(v))}" target="_blank" rel="noopener">Pôr na agenda</a>`);
+  if(v.analise)acoes.push(`<button class="btn ghost sm" data-an="${esc(v.id)}">Análise</button>`);
+  acoes.push(`<button class="btn ghost sm" data-ed="${esc(v.id)}">Editar</button>`);
   return `<article class="card st-${esc(v.status)}">
-    <div class="row" style="justify-content:space-between;align-items:flex-start"><h3>${l?`<a href="${esc(l)}" target="_blank" rel="noopener">${esc(v.titulo)}</a>`:esc(v.titulo)}</h3>${v.fit?`<span class="tag fit" title="Compatibilidade">${'●'.repeat(v.fit)}${'○'.repeat(3-v.fit)}</span>`:''}</div>
-    <div class="meta">${esc(v.empresa)}${v.local?' · '+esc(v.local):''}${v.fonte?' · '+esc(v.fonte):''}</div>
-    <div class="row">${urg?`<span class="tag hot">Prazo ${v.prazo<h?'passou':v.prazo===h?'é hoje':'amanhã'}</span>`:v.prazo?`<span class="tag">Prazo ${br(v.prazo)}</span>`:''}${v.entrevistaData?`<span class="tag hot">Entrevista ${br(v.entrevistaData)} ${esc(v.entrevistaHora||'')}</span>`:''}${v.salario?`<span class="tag">${esc(v.salario)}</span>`:''}<span class="tag">${esc(stName(v.status))}${v.candidatadoEm?' '+br(v.candidatadoEm):''}</span></div>
-    ${v.porque?`<p>${esc(v.porque)}</p>`:''}${v.notas?`<p class="sub">${esc(v.notas)}</p>`:''}
-    <div class="row" style="margin-top:auto">${v.status==='salva'?`<button class="btn em sm" data-env="${esc(v.id)}">Enviei ✓</button>`:''}${v.status==='candidatei'?`<button class="btn sm" data-ent="${esc(v.id)}">Fui chamado</button>`:''}${v.jobId||v.descricao?`<button class="btn ghost sm" data-det-v="${esc(v.id)}">Detalhes</button>`:''}${v.empresa?`<button class="btn ghost sm" data-emp="${esc(v.empresa)}" data-cargo="${esc(v.titulo)}">Empresa</button>`:''}<button class="btn ghost sm" data-ed="${esc(v.id)}">Editar</button></div>
-  </article>`}
+    <div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><h3>${l?`<a href="${esc(l)}" target="_blank" rel="noopener">${esc(v.titulo)}</a>`:esc(v.titulo)}</h3>${v.nota!=null?`<span class="tag ${rc?rc[1]:''}">${esc(v.nota)}%</span>`:''}</div>
+    <div class="meta">${esc(v.empresa)}${v.local?' · '+esc(v.local):''}</div>
+    <div class="row">${rc&&['nova','salva'].includes(v.status)?`<span class="tag ${rc[1]}">${rc[0]}</span>`:''}${v.convite?'<span class="tag ink">Convite</span>':''}${urg?`<span class="tag hot">Prazo ${v.prazo===h?'hoje':'amanhã'}</span>`:v.prazo&&v.prazo>h?`<span class="tag">Prazo ${br(v.prazo)}</span>`:''}${v.entrevistaData?`<span class="tag hot">Entrevista ${br(v.entrevistaData)} ${esc(v.entrevistaHora||'')}</span>`:''}${v.salario?`<span class="tag">${esc(v.salario)}</span>`:''}${statusVisto(v)}${v.status!=='nova'?`<span class="tag">${esc(stName(v.status))}${v.candidatadoEm?' '+br(v.candidatadoEm):''}</span>`:''}</div>
+    ${v.analise?.resumo&&['nova','salva'].includes(v.status)?`<p class="res">${esc(v.analise.resumo)}</p>`:''}${v.notas?`<p class="sub">${esc(v.notas)}</p>`:''}
+    <div class="row" style="margin-top:auto">${acoes.join('')}</div></article>`}
 function renderVagas(){
-  const cont=k=>k==='todas'?vagas.length:vagas.filter(v=>v.status===k).length;
-  $('#filtros').innerHTML=[['todas','Todas'],...ST].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${filtro===k}">${n} ${cont(k)}</button>`).join('');
-  const q=norm($('#q').value.trim());
-  const ord={entrevista:0,oferta:1,candidatei:2,salva:3,encerrada:4};
+  const cont=k=>vagas.filter(v=>v.status===k).length;
+  $('#filtros').innerHTML=[...ST,['todas','Todas']].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${filtro===k}">${n} ${k==='todas'?vagas.length:cont(k)}</button>`).join('');
+  const q=norm($('#q').value);
+  const ord={entrevista:0,oferta:1,candidatei:2,salva:3,nova:4,encerrada:5};
   const l=vagas.filter(v=>(filtro==='todas'||v.status===filtro)&&(!q||norm(v.titulo+' '+v.empresa).includes(q)))
-    .sort((a,b)=>(ord[a.status]-ord[b.status])||(b.fit||0)-(a.fit||0));
-  $('#lista').innerHTML=l.map(card).join('')||'<div class="empty">Nenhuma vaga aqui.</div>';
+    .sort((a,b)=>(ord[a.status]-ord[b.status])||(b.nota||0)-(a.nota||0));
+  $('#lista').innerHTML=l.map(card).join('')||`<div class="empty">${filtro==='nova'?'Sem vagas novas. O robô traz mais 2x por dia.':'Nenhuma vaga aqui.'}</div>`;
+  const n=cont('nova');$('#bVagas').hidden=!n;$('#bVagas').textContent=n;
 }
 
-/* =====================================================================
-   6. JANELAS (abrir/fechar) E FORMULÁRIO DE VAGA
-   ===================================================================== */
-const abrirOv=id=>$(id).classList.add('on'),fecharOv=()=>document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));
-document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))fecharOv()}));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharOv()});
-const fe=$('#fe');const CAMPOS=['titulo','empresa','local','link','salario','status','prazo','candidatadoEm','proxAcao','proxData','entrevistaData','entrevistaHora','notas'];
-fe.status.innerHTML=ST.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
-function abrir(id){
-  editId=id;delArm=false;$('#feDel').textContent='Excluir';
-  const v=vagas.find(x=>x.id===id)||{status:'salva'};
-  $('#feT').textContent=id?'Editar vaga':'Nova vaga';$('#feDel').hidden=!id;
-  CAMPOS.forEach(k=>fe[k].value=v[k]||'');
-  abrirOv('#ov');setTimeout(()=>fe.titulo.focus(),50);
-}
-function lerForm(){
-  const old=vagas.find(x=>x.id===editId)||{id:uid(),criado:new Date().toISOString(),fonte:'manual'};
-  const v={...old};CAMPOS.forEach(k=>v[k]=fe[k].value.trim());
-  if(!['salva','encerrada'].includes(v.status)&&!v.candidatadoEm)v.candidatadoEm=hoje();
-  return v;
-}
-fe.addEventListener('submit',e=>{e.preventDefault();putVaga(lerForm());fecharOv();toast('Vaga salva')});
-$('#feDel').onclick=()=>{if(!delArm){delArm=true;$('#feDel').textContent='Toque de novo pra excluir';return}delVaga(editId);fecharOv();toast('Vaga excluída')};
-
-/* =====================================================================
-   7. CONECTORES (Indeed, Gmail, Google Agenda)
-   Mensagens de erro por código, como manda o contrato do Claude.
-   ===================================================================== */
-const ERR={
-  needs_reauth:s=>`Sua conexão com o ${s} expirou. Reconecte em claude.ai → Configurações → Conectores.`,
-  server_not_connected:s=>`O ${s} não está conectado. Adicione em claude.ai → Configurações → Conectores.`,
-  selection_required:s=>`Escolha qual conexão do ${s} usar quando o Claude perguntar e tente de novo.`,
-  not_in_manifest:s=>`O ${s} não foi liberado para este app. Tente de novo e toque em Permitir.`,
-  approval_required:s=>`Precisa da sua aprovação: tente de novo e permita o ${s}.`,
-  server_unavailable:s=>`O ${s} não respondeu agora. Tente de novo em instantes.`,
-  blocked_by_policy:s=>`O ${s} está bloqueado nesta conta.`};
-const msgErro=(e,s)=>{const c=e&&e.code;return ERR[c]?ERR[c](s):c==='tool_error'?`O ${s} respondeu com erro: ${e.message||''}`:`Não consegui falar com o ${s} agora.`};
-// texto puro de um resultado de ferramenta
-const txt=r=>typeof r?.payload==='string'?r.payload:(r?.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n')||JSON.stringify(r?.payload??'');
-const semClaude=`<div class="err">Este recurso usa os seus conectores e só funciona quando o app é aberto pelo Claude (site ou app). Aqui ele está em modo local.</div>`;
-const indeedLink=(q,l)=>`https://br.indeed.com/jobs?q=${encodeURIComponent(q)}&l=${encodeURIComponent(l==='remote'?'Remoto':l)}`;
-
-/* ---------- 7a. INDEED: busca, varredura, detalhes, empresa, perfil ---------- */
-function parseVagas(t){return String(t).split(/\*\*Job Title:\*\*/).slice(1).map(b=>{const g=k=>{const m=b.match(new RegExp('\\*\\*'+k+':\\*\\*\\s*([^\\n]*)'));return m?m[1].trim():''};const r={titulo:b.split('\n')[0].trim(),jobId:g('Job Id'),empresa:g('Company'),local:g('Location'),data:g('Posted on'),tipo:g('Job Type'),salario:g('Compensation'),link:safe(g('View Job URL'))};['tipo','salario'].forEach(k=>{if(/^(N\/A|None)$/i.test(r[k]))r[k]=''});r.fit=nota(r);return r})}
-async function indeedBusca(q,l,tipo){const input={search:q,location:l,country_code:'BR'};if(tipo)input.job_type=tipo;return parseVagas(txt(await mcp.callTool('Indeed','search_jobs',input)))}
-const jaSalva=r=>vagas.some(v=>v.link&&v.link===r.link||(norm(v.titulo)===norm(r.titulo)&&norm(v.empresa)===norm(r.empresa)));
-function renderRes(){
-  const vis=new Set(cfg.vistos||[]);
-  $('#res').innerHTML=res.map((r,i)=>{const s=jaSalva(r);return `<article class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><h3>${esc(r.titulo)}</h3><span class="tag fit">${'●'.repeat(r.fit)}${'○'.repeat(3-r.fit)}</span></div><div class="meta">${esc(r.empresa)} · ${esc(r.local)}</div><div class="row">${r.novo&&!vis.has(r.link)?'<span class="tag new">Nova</span>':''}${r.tipo?`<span class="tag">${esc(r.tipo)}</span>`:''}${r.salario?`<span class="tag">${esc(r.salario)}</span>`:''}${r.data?`<span class="tag">${esc(r.data)}</span>`:''}${r.termo?`<span class="tag">${esc(r.termo)}</span>`:''}</div><div class="row" style="margin-top:auto">${r.link?`<a class="btn ghost sm" href="${esc(r.link)}" target="_blank" rel="noopener">Ver no Indeed</a>`:''}${r.jobId?`<button class="btn ghost sm" data-det="${i}">Detalhes</button>`:''}<button class="btn ghost sm" data-emp="${esc(r.empresa)}" data-cargo="${esc(r.titulo)}">Empresa</button><button class="btn em sm" data-sv="${i}" ${s?'disabled':''}>${s?'Salva ✓':'Salvar'}</button></div></article>`}).join('');
-}
-function salvarRes(r){if(jaSalva(r))return false;putVaga({id:uid(),titulo:r.titulo,empresa:r.empresa,local:r.local,link:r.link,jobId:r.jobId,salario:r.salario,status:'salva',fit:r.fit,fonte:'Indeed',criado:new Date().toISOString(),notas:r.data?'Publicada em '+r.data:''});return true}
-
-async function buscar(){
-  const q=$('#bq').value.trim(),l=$('#bl').value.trim()||'Recife, PE';if(!q){$('#bq').focus();return}
-  const msg=$('#bmsg');$('#res').innerHTML='';
-  if(!mcp){msg.innerHTML=semClaude+`<p class="note"><a href="${esc(indeedLink(q,l))}" target="_blank" rel="noopener">Abrir essa busca no site do Indeed</a></p>`;return}
-  $('#bgo').disabled=true;msg.innerHTML='<p class="sub">Buscando no Indeed…</p>';
-  try{res=await indeedBusca(q,l,$('#bt').value);res.sort((a,b)=>b.fit-a.fit);
-    msg.innerHTML=res.length?`<p class="sub">${res.length} vagas para “${esc(q)}” em ${esc(l)}, ordenadas por compatibilidade.</p>`:`<div class="empty">Nada encontrado. Tente um termo mais simples ou outro local.</div>`;renderRes();
-  }catch(e){msg.innerHTML=`<div class="err">${esc(msgErro(e,'Indeed'))} <a href="${esc(indeedLink(q,l))}" target="_blank" rel="noopener">Abrir no site do Indeed</a></div>`}
-  finally{$('#bgo').disabled=false}
-}
-// Varredura: roda todas as buscas do perfil em sequência e junta tudo
-const TERMOS=[['Auxiliar administrativo','Recife, PE'],['Assistente administrativo','Recife, PE'],['Assistente de departamento pessoal','Recife, PE'],['Assistente de RH','Recife, PE'],['Estágio administrativo','Recife, PE'],['Estágio TI','Recife, PE'],['Analista de suporte júnior','Recife, PE'],['Suporte técnico','Recife, PE'],['Desenvolvedor web','Recife, PE'],['Jovem aprendiz','Recife, PE'],['Desenvolvedor front-end júnior','remote'],['Estágio desenvolvimento','remote']];
-$('#nTermos').textContent=TERMOS.length;
-let parar=false;
-async function varrer(){
-  location.hash='#buscar';
-  const msg=$('#bmsg'),bar=$('#vprog');
-  if(!mcp){msg.innerHTML=semClaude+`<p class="note"><a href="${esc(indeedLink('administrativo','Recife, PE'))}" target="_blank" rel="noopener">Abrir o Indeed no navegador</a></p>`;return}
-  parar=false;$('#varrer').disabled=true;$('#parar').hidden=false;$('#salvarTop').hidden=true;bar.hidden=false;
-  const vis=new Set(cfg.vistos||[]),mapa=new Map();let falhas=0,ultimoErro=null;
-  for(let i=0;i<TERMOS.length&&!parar;i++){
-    const [t,l]=TERMOS[i];msg.innerHTML=`<p class="sub">Buscando “${esc(t)}”${l==='remote'?' (remoto)':''}… ${i+1} de ${TERMOS.length}</p>`;
-    try{(await indeedBusca(t,l)).forEach(r=>{const k=r.link||(r.titulo+r.empresa);if(!mapa.has(k)){r.termo=t;r.novo=!vis.has(r.link)&&!jaSalva(r);mapa.set(k,r)}})}
-    catch(e){falhas++;ultimoErro=e;if(['needs_reauth','server_not_connected','not_in_manifest','approval_required','blocked_by_policy'].includes(e&&e.code))break}
-    bar.firstElementChild.style.width=((i+1)/TERMOS.length*100)+'%';
-    res=[...mapa.values()].sort((a,b)=>(b.novo-a.novo)||(b.fit-a.fit));renderRes();
-  }
-  const novas=res.filter(r=>r.novo).length,top=res.filter(r=>r.fit===3&&!jaSalva(r)).length;
-  msg.innerHTML=(res.length?`<p class="sub"><b>${res.length} vagas</b> encontradas, <b>${novas} novas</b> desde a última varredura, ${top} com nota máxima ainda não salvas.</p>`:'')+(ultimoErro?`<div class="err">${esc(msgErro(ultimoErro,'Indeed'))}${falhas>1?` (${falhas} buscas falharam)`:''}</div>`:'');
-  cfg={...cfg,vistos:[...new Set([...res.map(r=>r.link).filter(Boolean),...(cfg.vistos||[])])].slice(0,800),ultimaVarredura:new Date().toISOString()};putCfg();
-  $('#varrer').disabled=false;$('#parar').hidden=true;$('#salvarTop').hidden=!top;bar.hidden=true;
-}
-$('#varrer').onclick=varrer;$('#parar').onclick=()=>{parar=true};
-$('#salvarTop').onclick=()=>{let n=0;res.filter(r=>r.fit===3).forEach(r=>{if(salvarRes(r))n++});renderRes();toast(n+' vagas salvas em Minhas vagas');$('#salvarTop').hidden=true};
-
-// Detalhes completos da vaga (descrição, requisitos, salário)
+/* ---------- Análise completa (janela) ---------- */
 function info(t,html,acoes){$('#infoT').textContent=t;$('#infoB').innerHTML=html;$('#infoA').innerHTML=acoes||'';abrirOv('#ov2')}
-function parseDetalhe(t){const g=k=>{const m=String(t).match(new RegExp('\\*\\*'+k+':\\*\\*\\s*([^\\n]*)'));return m?m[1].trim():''};
-  const corpo=String(t).split(/\*\*Compensation:\*\*[^\n]*\n/)[1]||String(t);
-  const sal=g('Compensation');const salTxt=(corpo.match(/R\$\s?[\d.]+(,\d{2})?/)||[''])[0];
-  return{salario:!/^(none|n\/a)$/i.test(sal)&&sal?sal:salTxt,link:safe(g('View Job URL')),descricao:corpo.replace(/\*\*/g,'').trim().slice(0,6000)}}
-async function detalhes(jobId,vagaId,titulo){
-  const v=vagas.find(x=>x.id===vagaId);
-  if(v&&v.descricao&&!mcp){info(v.titulo,`<div class="pre">${esc(v.descricao)}</div>`);return}
-  if(!mcp){info(titulo||'Detalhes',semClaude);return}
-  info(titulo||'Detalhes','<p class="sub">Buscando detalhes no Indeed…</p>');
-  try{const d=parseDetalhe(txt(await mcp.callTool('Indeed','get_job_details',{job_id:jobId})));
-    info(titulo||'Detalhes',`${d.salario?`<p><span class="tag fit">${esc(d.salario)}</span></p>`:''}<div class="pre">${esc(d.descricao)}</div>`,(d.link?`<a class="btn em" href="${esc(d.link)}" target="_blank" rel="noopener">Candidatar-se no Indeed</a>`:''));
-    if(v){putVaga({...v,descricao:d.descricao,salario:v.salario||d.salario})}
-  }catch(e){const extra=v&&v.descricao?`<div class="pre">${esc(v.descricao)}</div>`:'';info(titulo||'Detalhes',`<div class="err">${esc(e&&e.code==='tool_error'?'Esse código de vaga expirou no Indeed. Abra pelo link da vaga.':msgErro(e,'Indeed'))}</div>${extra}`)}
+function mostrarAnalise(id){
+  const v=vagas.find(x=>x.id===id);if(!v)return;const a=v.analise||analiseRapida(v,'');const rc=REC[v.recomendacao]||['',''];
+  const lst=(t,arr,cls)=>arr&&arr.length?`<h3>${t}</h3><ul class="${cls||''}">${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  const p=(t,x)=>x?`<h3>${t}</h3><p style="margin:0">${esc(x)}</p>`:'';
+  const email=v.email||v.contato?.email,msg=a.mensagem||msgPadrao(v);
+  info(v.titulo,`<div class="an"><div class="meta">${esc(v.empresa)}${v.local?' · '+esc(v.local):''}${v.salario?' · '+esc(v.salario):''}</div>
+    <div class="score"><span class="tag ${rc[1]}">${esc(rc[0]||'')}</span><div class="bar"><i style="width:${+v.nota||0}%"></i></div><b>${esc(v.nota??'—')}%</b></div>
+    ${p('Resumo',a.resumo)}${lst('Por que combina com você',a.combina,'ok')}${lst('O que falta ou pode pesar contra',a.falta,'no')}${lst('Requisitos da vaga',a.requisitos)}${lst('Benefícios',a.beneficios)}
+    ${p('Jornada e local',a.jornada)}${p('Salário',a.salarioComentario)}${p('Como se candidatar',a.comoCandidatar)}${lst('Dicas para aumentar suas chances',a.dicas)}
+    ${msg?`<h3>Mensagem pronta</h3><div class="txt" style="margin-top:6px"><pre>${esc(msg)}</pre></div>`:''}
+    <p class="note">${a.tipo==='completa'?'Análise completa feita pelo robô lendo a descrição da vaga.':a.tipo==='titulo'?'Análise feita pelo título e empresa (a descrição não estava disponível).':'Análise rápida feita no celular pelas palavras da vaga.'}</p></div>`,
+    [safe(v.link)?`<a class="btn em" href="${esc(safe(v.link))}" target="_blank" rel="noopener">Abrir a vaga</a>`:'',email?`<a class="btn" href="${esc(mailto(email,v.titulo+' — '+perfil.nome,msg))}">Enviar e-mail para ${esc(email)}</a>`:'',msg?`<button class="btn ghost" data-cpmsg="${esc(v.id)}">Copiar mensagem</button>`:'',v.status==='nova'?`<button class="btn ghost" data-quero="${esc(v.id)}">Quero</button>`:''].join(''));
 }
-// Avaliações, salários e dados da empresa
-async function empresa(nome,cargo){
-  if(!mcp){info(nome,semClaude);return}
-  info(nome,'<p class="sub">Buscando avaliações e salários no Indeed…</p>');
-  try{const r=await mcp.callTool('Indeed','get_company_data',{companyName:nome,jobTitle:cargo,language:'pt',location:{country:'BR',usState:null,usStateCode:null,usCity:null},knowledgeCategories:{metadata:true,ratings:true,salaries:true}});
-    const t=txt(r).replace(/\*\*/g,'').replace(/^#+\s*/gm,'');const url=(t.match(/https:\/\/[^\s)]+/)||[''])[0];
-    info(nome,`<div class="pre">${esc(t.slice(0,6000))}</div>`,url?`<a class="btn ghost" href="${esc(safe(url))}" target="_blank" rel="noopener">Página da empresa no Indeed</a>`:'');
-  }catch(e){info(nome,`<div class="err">${esc(e&&e.code==='tool_error'?'O Indeed não tem dados dessa empresa.':msgErro(e,'Indeed'))}</div>`)}
-}
-// Compara o currículo cadastrado no Indeed com o do app
-async function compararIndeed(){
-  if(!mcp){info('Perfil do Indeed',semClaude);return}
-  info('Perfil do Indeed','<p class="sub">Lendo seu currículo no Indeed…</p>');
-  try{const t=txt(await mcp.callTool('Indeed','get_resume',{}));const n=norm(t);
-    const faltas=[];if(!n.includes('riquelme.dev')&&!n.includes('instagram'))faltas.push('Instagram profissional @riquelme.dev não aparece');
-    if(!n.includes('github'))faltas.push('Link do GitHub não aparece');
-    if(!n.includes('s1')&&!n.includes('secao de pessoal'))faltas.push('Seção de Pessoal (S1) não está descrita');
-    if(!n.includes('html')&&!n.includes('javascript'))faltas.push('Habilidades de HTML, CSS e JavaScript não aparecem');
-    if(/tecnico concluido e administrativa/.test(n))faltas.push('O campo "Certificações" está com textos misturados: apague e reescreva');
-    info('Perfil do Indeed',`${faltas.length?`<div class="err"><b>O que corrigir:</b><ul>${faltas.map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div>`:'<p><span class="tag fit">Perfil completo</span></p>'}<h3 style="margin-top:14px">Como está hoje no Indeed</h3><div class="pre">${esc(t.slice(0,5000))}</div>`,`<a class="btn em" href="https://profile.indeed.com" target="_blank" rel="noopener">Editar no Indeed</a><button class="btn ghost" id="cpCv2">Copiar currículo do app</button>`);
-  }catch(e){info('Perfil do Indeed',`<div class="err">${esc(msgErro(e,'Indeed'))}</div>`)}
-}
-
-/* ---------- 7b. GMAIL: lê e-mails de processos seletivos (só leitura) ---------- */
-const Q_GMAIL='newer_than:120d (from:(indeed OR gupy OR linkedin OR catho OR infojobs OR vagas.com OR ciee OR iel OR solides OR kenoby OR recrutei OR pandape OR jobbol OR trabalhabrasil) OR subject:(vaga OR candidatura OR entrevista OR "processo seletivo" OR curriculo OR currículo OR seleção OR recrutamento OR estágio OR admissão))';
-const Q_ENVIADOS='newer_than:120d in:sent (currículo OR curriculo OR vaga OR candidatura)';
-const CATS=[['entrevista','Entrevista',/entrevista|agendad|convite|dinamica|bate-papo|conversa/],['retorno','Retorno',/infelizmente|nao seguiremos|outro candidato|aprovad|parabens|proxima etapa|selecionad|feedback/],['candidatura','Candidatura',/candidatura|inscricao|recebemos|aplicou|aplicacao|enviada com sucesso|obrigado por se candidatar/],['alerta','Alerta de vagas',/vagas para voce|novas vagas|alerta|recomendad|vagas que|empregos/],['enviado','Enviei',null],['outro','Outros',null]];
-function catDe(m){const t=norm(m.assunto+' '+m.trecho);if(m.labels.includes('SENT'))return'enviado';for(const [k,,re] of CATS)if(re&&re.test(t))return k;return'outro'}
-const nomeDe=s=>{if(!s)return'';if(typeof s==='object')return s.name||s.email||'';return String(s).replace(/<[^>]*>/,'').replace(/"/g,'').trim()||String(s)};
-const dataBr=d=>{const x=new Date(isNaN(d)?d:+d);return isNaN(x)?'':x.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})};
-function threadsDe(r){let p=r?.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){p={}}}
-  return (p?.threads||[]).map(t=>{const m=(t.messages||[])[0]||{};const o={id:t.id,url:safe(t.viewUrl||m.viewUrl),assunto:m.subject||'(sem assunto)',de:nomeDe(m.sender),data:m.date,trecho:m.snippet||'',labels:m.labelIds||[],qtd:t.messageCount||1};o.cat=catDe(o);return o})}
-async function lerEmails(){
-  location.hash='#emails';const msg=$('#emsg');
-  if(!mcp){msg.innerHTML=semClaude;return}
-  $('#lerEmails').disabled=true;msg.innerHTML='<p class="sub">Lendo seu Gmail…</p>';
-  try{const [a,b]=await Promise.all([mcp.callTool('Gmail','search_threads',{query:Q_GMAIL,pageSize:50,view:'THREAD_VIEW_SUMMARY'}),mcp.callTool('Gmail','search_threads',{query:Q_ENVIADOS,pageSize:30,view:'THREAD_VIEW_SUMMARY'})]);
-    const mapa=new Map();[...threadsDe(a),...threadsDe(b)].forEach(t=>mapa.set(t.id,t));
-    emails=[...mapa.values()].sort((x,y)=>new Date(isNaN(y.data)?y.data:+y.data)-new Date(isNaN(x.data)?x.data:+x.data));
-    const ent=emails.filter(e=>e.cat==='entrevista').length;
-    msg.innerHTML=emails.length?`<p class="sub">${emails.length} conversas nos últimos 4 meses${ent?`, <b>${ent} sobre entrevista</b>`:''}.</p>`:`<div class="empty">Nenhum e-mail de vagas nos últimos 4 meses. Confira se o Indeed e as outras plataformas usam o e-mail ${esc(perfil.email)}.</div>`;
-    cfg={...cfg,ultimaLeituraEmail:new Date().toISOString()};putCfg();renderEmails();
-  }catch(e){msg.innerHTML=`<div class="err">${esc(msgErro(e,'Gmail'))}</div>`}
-  finally{$('#lerEmails').disabled=false}
-}
-function renderEmails(){
-  const cont=k=>k==='todos'?emails.length:emails.filter(e=>e.cat===k).length;
-  $('#efiltros').innerHTML=emails.length?[['todos','Todos'],...CATS].filter(([k])=>cont(k)).map(([k,n])=>`<button class="chip" data-ef="${k}" aria-pressed="${efiltro===k}">${n} ${cont(k)}</button>`).join(''):'';
-  $('#elist').innerHTML=emails.filter(e=>efiltro==='todos'||e.cat===efiltro).map(e=>{const i=emails.indexOf(e);const c=CATS.find(x=>x[0]===e.cat);return `<article class="card"><div class="row" style="justify-content:space-between"><span class="tag ${e.cat==='entrevista'||e.cat==='retorno'?'hot':''}">${esc(c[1])}</span><span class="sub">${esc(dataBr(e.data))}</span></div><h3>${esc(e.assunto)}</h3><div class="meta">${esc(e.de)}${e.qtd>1?' · '+e.qtd+' mensagens':''}</div><p class="sub">${esc(e.trecho)}</p><div class="row" style="margin-top:auto"><button class="btn ghost sm" data-em="${i}">Ler aqui</button>${e.url?`<a class="btn ghost sm" href="${esc(e.url)}" target="_blank" rel="noopener">Abrir no Gmail</a>`:''}<button class="btn em sm" data-emv="${i}">Virar vaga</button></div></article>`}).join('');
-}
-async function lerEmail(i){
-  const e=emails[i];info(e.assunto,'<p class="sub">Abrindo e-mail…</p>');
-  try{const r=await mcp.callTool('Gmail','get_thread',{threadId:e.id,messageFormat:'PLAIN_TEXT'});let p=r.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(x){p={}}}
-    const ms=(p?.messages||[]).map(m=>`<div class="txt"><div class="sub">${esc(nomeDe(m.sender))} · ${esc(dataBr(m.date))}</div><div class="pre">${esc(String(m.plaintextBody||m.snippet||'').slice(0,4000))}</div></div>`).join('');
-    info(e.assunto,ms||'<p class="sub">Sem conteúdo de texto.</p>',e.url?`<a class="btn ghost" href="${esc(e.url)}" target="_blank" rel="noopener">Abrir no Gmail</a>`:'');
-  }catch(x){info(e.assunto,`<div class="err">${esc(msgErro(x,'Gmail'))}</div>`)}
-}
-function emailParaVaga(i){const e=emails[i];const st=e.cat==='entrevista'?'entrevista':['candidatura','enviado','retorno'].includes(e.cat)?'candidatei':'salva';
-  putVaga({id:uid(),titulo:e.assunto.replace(/^(re|fwd?|enc):\s*/i,''),empresa:e.de,link:e.url,status:st,candidatadoEm:st!=='salva'?(iso(new Date(isNaN(e.data)?e.data:+e.data))||hoje()):'',respondeu:['entrevista','retorno'].includes(e.cat),fonte:'Gmail',criado:new Date().toISOString(),notas:e.trecho.slice(0,300)});
-  toast('Virou vaga em Minhas vagas: ajuste o cargo e a empresa')}
-
-/* ---------- 7c. GOOGLE AGENDA: põe a entrevista na agenda (só quando você toca) ---------- */
-$('#feAgenda').onclick=async()=>{
-  const v=lerForm();
-  if(!v.entrevistaData||!v.entrevistaHora){toast('Preencha a data e a hora da entrevista');return}
-  if(!mcp){toast('Abra o app pelo Claude para usar a Google Agenda');return}
-  const ini=v.entrevistaData+'T'+v.entrevistaHora+':00',f=new Date(ini);f.setHours(f.getHours()+1);
-  const fim=iso(f)+'T'+String(f.getHours()).padStart(2,'0')+':'+String(f.getMinutes()).padStart(2,'0')+':00';
-  $('#feAgenda').disabled=true;
-  try{await mcp.callTool('Google Calendar','create_event',{summary:'💼 Entrevista — '+v.titulo+(v.empresa?' ('+v.empresa+')':''),startTime:ini,endTime:fim,description:[v.link,v.notas,'Leve: currículo impresso, documento com foto. Revise os textos de entrevista no app Rumo ao Emprego.'].filter(Boolean).join('<br>'),overrideReminders:[{method:'popup',minutes:1440},{method:'popup',minutes:120}]});
-    v.status='entrevista';v.naAgenda=true;putVaga(v);editId=v.id;toast('Entrevista na sua Google Agenda ✓');
-  }catch(e){toast(e&&['server_unavailable','upstream_error'].includes(e.code)?'Sem resposta da Agenda: confira lá antes de tentar de novo.':msgErro(e,'Google Agenda'))}
-  finally{$('#feAgenda').disabled=false}
-};
 
 /* =====================================================================
-   8. ABA PERFIL (currículo, Instagram, checklist, textos)
+   7. ABA CAIXA: notificações do Indeed + e-mails (vindos do robô)
+   ===================================================================== */
+const TIPOS={visualizou:['👀','Viu sua candidatura'],convite:['✉️','Convite para vaga'],entrevista:['📅','Entrevista'],mensagem:['💬','Mensagem'],retorno:['📣','Retorno'],status:['🔔','Atualização'],outro:['🔔','Notificação'],email:['📧','E-mail']};
+const CF=[['todas','Tudo'],['visualizou','Viram'],['convite','Convites'],['email','E-mails'],['entrevista','Entrevistas']];
+function itensCaixa(){
+  const ns=todasNotifs().map(n=>({...n,k:'n'}));
+  const es=(feed?.emails||[]).map(e=>({...e,k:'e',tipo:'email',quando:e.data}));
+  return [...ns,...es].sort((a,b)=>(b.quando||'').localeCompare(a.quando||''));
+}
+function renderCaixa(){
+  const itens=itensCaixa(),lidas=cfg.lidas||{};
+  const casa=(i,k)=>k==='todas'||i.tipo===k||(k==='entrevista'&&i.cat==='entrevista');
+  $('#cfiltros').innerHTML=CF.map(([k,n])=>`<button class="chip" data-cf="${k}" aria-pressed="${cfiltro===k}">${n} ${itens.filter(i=>casa(i,k)).length}</button>`).join('');
+  $('#caixaSub').textContent=feed?'Atualizada pelo robô '+atras(feed.atualizado)+'.':'Notificações do Indeed e e-mails de processos seletivos.';
+  $('#caixa').innerHTML=itens.filter(i=>casa(i,cfiltro)).map(i=>{const t=TIPOS[i.tipo]||TIPOS.outro,nova=!lidas[i.id];
+    const vaga=i.k==='n'?(i.tipo==='convite'?vagas.find(v=>v.id===idVaga(i.vaga,i.empresa)):vagas.find(v=>mesmaEmpresa(v.empresa,i.empresa))):i.vagaId?vagas.find(v=>v.id===i.vagaId):null;
+    if(i.k==='e')return `<li><div class="ic">${t[0]}</div><div><div class="row" style="justify-content:space-between"><span class="tag ${i.cat==='entrevista'||i.cat==='retorno'?'hot':''}">${esc(i.categoria||i.cat||'E-mail')}</span><span class="sub">${esc(atras(i.data))}${nova?' · <b>novo</b>':''}</span></div><b>${esc(i.assunto)}</b><div class="sub">${esc(i.de||'')}</div>${i.resumo?`<p style="margin:6px 0 0;font-size:14px">${esc(i.resumo)}</p>`:''}${i.acao?`<p style="margin:4px 0 0;font-size:14px"><b>O que fazer:</b> ${esc(i.acao)}</p>`:''}<div class="row" style="margin-top:8px">${i.deEmail?`<a class="btn sm" href="${esc(mailto(i.deEmail,'Re: '+i.assunto,'Olá,\n\n\n\nAtenciosamente,\n'+perfil.nome+'\n'+(perfil.telefone||'')))}" data-lida="${esc(i.id)}">Responder</a>`:''}${safe(i.url)?`<a class="btn ghost sm" href="${esc(safe(i.url))}" target="_blank" rel="noopener" data-lida="${esc(i.id)}">Abrir no Gmail</a>`:''}${vaga?`<button class="btn ghost sm" data-ed="${esc(vaga.id)}">Ver vaga</button>`:''}</div></div></li>`;
+    return `<li><div class="ic">${t[0]}</div><div><div class="row" style="justify-content:space-between"><b>${esc(i.empresa||t[1])}</b><span class="sub">${esc(atras(i.quando))}${nova?' · <b>nova</b>':''}</span></div><div>${esc(i.tipo==='visualizou'?'Viu sua candidatura no Indeed':i.tipo==='convite'?'Te convidou para: '+(i.vaga||''):i.texto||t[1])}</div>${i.local?`<div class="sub">${esc(i.local)}</div>`:''}<div class="row" style="margin-top:8px">${vaga?(vaga.analise&&i.tipo==='convite'?`<button class="btn em sm" data-an="${esc(vaga.id)}" data-lida="${esc(i.id)}">Ver análise</button>`:`<button class="btn ghost sm" data-ed="${esc(vaga.id)}" data-lida="${esc(i.id)}">Ver candidatura</button>`):''}</div></div></li>`}).join('')||'<li><div class="ic">·</div><div class="sub">Nada por aqui ainda. O robô traz os e-mails; as notificações do Indeed você pode colar no botão acima.</div></li>';
+  const nl=itens.filter(i=>!lidas[i.id]).length;$('#bCaixa').hidden=!nl;$('#bCaixa').textContent=nl>99?'99+':nl;
+}
+// Lê o texto copiado da página de notificações do Indeed
+function lerNotificacoesIndeed(texto){
+  const linhas=texto.split(/\r?\n/).map(l=>l.replace(/^[\s*•·\-–]+/,'').trim()).filter(Boolean).filter(l=>!/^(notifica[cç][oõ]es|todas|n[aã]o lidas|notifications|all|unread)$/i.test(l));
+  const reT=/^(agora|ontem|just now|yesterday|(\d+)\s*(min|minutos?|m|h|horas?|hr?s?|d|dias?|days?|sem|semanas?|weeks?)(\s*(atr[aá]s|ago))?)$/i;
+  const blocos=[];let cur=[];
+  // começa um bloco novo numa linha de tempo OU numa linha que abre outra notificação
+  const reIni=/^(a empresa .+ viu sua candidatura|.+ viewed your application|voc[eê] recebeu um convite|.+ invited you to apply)/i;
+  for(const l of linhas){if(reT.test(l)){blocos.push({ls:cur,t:l});cur=[]}else{if(reIni.test(l)&&cur.length){blocos.push({ls:cur,t:''});cur=[]}cur.push(l)}}
+  if(cur.length)blocos.push({ls:cur,t:''});
+  const quando=t=>{const m=String(t).match(/(\d+)\s*([a-z]+)/i),d=new Date();if(/ontem|yesterday/i.test(t))d.setDate(d.getDate()-1);else if(m){const n=+m[1],u=m[2].toLowerCase();if(u.startsWith('m'))d.setMinutes(d.getMinutes()-n);else if(u.startsWith('h'))d.setHours(d.getHours()-n);else if(u.startsWith('d'))d.setDate(d.getDate()-n);else if(u.startsWith('s')||u.startsWith('w'))d.setDate(d.getDate()-7*n)}return d.toISOString()};
+  const out=[];
+  for(const b of blocos){if(!b.ls.length)continue;const p=b.ls[0];let n=null,m;
+    if((m=p.match(/^a empresa (.+?) viu sua candidatura/i))||(m=p.match(/^(.+?) viewed your application/i)))n={tipo:'visualizou',empresa:m[1].trim(),texto:p};
+    else if(/convite para se candidatar|invited you to apply|invitation to apply/i.test(p)){const r=b.ls.slice(1).filter(l=>!/^(ol[aá]|hi|hello)([\s,!.]|$)/i.test(l)&&!/encontramos seu curr|we found your resume/i.test(l));n={tipo:'convite',vaga:r[0]||'',empresa:r[1]||'',local:r[2]||'',texto:p}}
+    else if(/entrevista|interview/i.test(p))n={tipo:'entrevista',empresa:(p.match(/empresa (.+?) (te|o|convid)/i)||[])[1]||'',texto:b.ls.join(' ')};
+    else if(/mensagem|message/i.test(p))n={tipo:'mensagem',empresa:(p.match(/(?:de|from) (.+)$/i)||[])[1]||'',texto:b.ls.join(' ')};
+    else n={tipo:'outro',empresa:'',texto:b.ls.join(' ')};
+    n.quando=quando(b.t);n.fonte='Indeed (colado)';n.id=idNotif(n);out.push(n)}
+  return out;
+}
+
+/* =====================================================================
+   8. ABA BUSCAR
+   ===================================================================== */
+const TERMOS_ROBO=['Auxiliar administrativo','Assistente administrativo','Assistente de departamento pessoal','Assistente de RH','Estágio administrativo','Estágio TI','Analista de suporte júnior','Suporte técnico','Desenvolvedor web','Jovem aprendiz','Desenvolvedor front-end júnior (remoto)','Estágio desenvolvimento (remoto)'];
+const indeedLink=(q,l)=>`https://br.indeed.com/jobs?q=${encodeURIComponent(q)}&l=${encodeURIComponent(l)}`;
+function renderBuscar(){
+  $('#roboInfo').innerHTML=`<h3>🤖 O robô trabalha sozinho</h3><p class="sub" style="margin:6px 0">Todo dia às 7h40 e às 18h40 ele faz estas buscas no Indeed, lê a descrição das vagas novas, compara com o seu currículo, lê seus e-mails de processos seletivos e atualiza este app. Você recebe um aviso no celular quando há novidade.</p><div class="pills">${TERMOS_ROBO.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><p class="note">${feed?'Última rodada: '+esc(atras(feed.atualizado))+'.':'Ainda sem dados: digite sua chave na aba Hoje.'}</p>`;
+}
+$('#presets').innerHTML=['Auxiliar administrativo','Departamento pessoal','Estágio TI','Suporte júnior','Desenvolvedor web','Jovem aprendiz','Recepcionista','Faturamento'].map(p=>`<a class="chip" href="${esc(indeedLink(p,'Recife, PE'))}" target="_blank" rel="noopener">${esc(p)}</a>`).join('');
+$('#fb').addEventListener('submit',e=>{e.preventDefault();window.open(indeedLink($('#bq').value,$('#bl').value||'Recife, PE'),'_blank')});
+$('#fCola').addEventListener('submit',e=>{e.preventDefault();const f=e.target;const v={id:idVaga(f.titulo.value,f.empresa.value),titulo:f.titulo.value.trim(),empresa:f.empresa.value.trim(),link:safe(f.link.value.trim()),status:'nova',fonte:'Adicionada por você',criado:new Date().toISOString()};
+  const txt=f.texto.value;v.analise=analiseRapida(v,txt);Object.assign(v,notaDe(v.analise));const em=(txt.match(/[\w.+-]+@[\w-]+\.[\w.]+/)||[])[0];if(em)v.email=em;const sal=(txt.match(/R\$\s?[\d.]+(,\d{2})?/)||[])[0];if(sal)v.salario=sal;
+  putVaga(v);f.reset();mostrarAnalise(v.id)});
+
+/* =====================================================================
+   9. ABA PERFIL
    ===================================================================== */
 const igUrl=()=>'https://www.instagram.com/'+encodeURIComponent((perfil.instagram||'riquelme.dev').replace(/^@/,''))+'/';
 const ghUrl=()=>perfil.github?'https://github.com/'+encodeURIComponent(perfil.github):'';
 const IG_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>';
+const CHECK=[['chave','Digitar a chave do robô no app do iPhone'],['gmail','Conectar no Claude o Gmail iagoriquelme418 (hoje está o krowmobile) para o robô ler seus e-mails de vagas'],['indeed','Arrumar o currículo no Indeed (campo de certificações embaralhado)'],['pdfig','Pôr @riquelme.dev e o GitHub no currículo em PDF'],['pdf2','Ter duas versões do PDF: Administrativo/DP e TI'],['bioig','Deixar a bio do @riquelme.dev clara (texto pronto ao lado)'],['destaques','Criar destaques no Instagram com os sites que você fez'],['linkedin','Criar ou atualizar o LinkedIn com o mesmo resumo e o link do Instagram'],['docs','Separar documentos: RG, CPF, CTPS digital, título, comprovante de residência, reservista'],['decl','Pedir declaração das funções exercidas (S1, Fisc Adm, Pagamentos)'],['refs','Combinar 2 referências profissionais (chefes de seção)'],['plataformas','Cadastrar em Gupy, LinkedIn Vagas, CIEE e IEL com o mesmo e-mail'],['esocial','Estudar o básico de eSocial (aparece nas vagas de DP)']];
+function textos(){const ig='@'+(perfil.instagram||'riquelme.dev').replace(/^@/,'');return [
+{h:'Bio para o Instagram @riquelme.dev',t:'💻 Desenvolvedor web · Recife-PE\n🛠️ Sites, sistemas e planilhas para negócios\n🎓 ADS · UNINASSAU\n📩 Orçamentos e oportunidades no direct'},
+{h:'E-mail de candidatura (geral)',t:msgPadrao({titulo:'[nome da vaga]',empresa:''})},
+{h:'Mensagem curta (WhatsApp / LinkedIn / direct)',t:`Olá! Sou o Iago, de Recife. Vi a vaga de [nome da vaga] e tenho interesse. Tenho experiência administrativa no Exército (Pessoal, Fiscalização e Pagamentos) e formação em ADS. Meu portfólio está no Instagram ${ig}. Posso enviar meu currículo?`},
+{h:'Entrevista: “Fale sobre você”',t:'Sou o Iago, moro em Recife e estou concluindo meu tempo de serviço no Exército em janeiro. Lá trabalhei na parte administrativa: Seção de Pessoal, Fiscalização Administrativa e, antes, como Furriel na Seção de Pagamentos — então estou acostumado com documentos, prazos e conferência de dados. Paralelo a isso, sou técnico em ADS, curso o tecnólogo e faço sites e planilhas para pequenos negócios, que mostro no meu Instagram profissional. Agora quero levar essa organização para uma empresa e crescer na área.'},
+{h:'Entrevista: “Por que está saindo do Exército?”',t:'Meu tempo de serviço temporário termina em janeiro. Foi uma ótima escola de disciplina, responsabilidade e trabalho em equipe, e agora quero aplicar isso no mercado, numa área onde eu possa crescer e conciliar com a faculdade de ADS.'},
+{h:'Entrevista: “Qual seu ponto a melhorar?”',t:'Ainda não tenho experiência de carteira assinada fora do Exército. Por isso busco aprender rápido: faço faculdade, desenvolvo projetos reais para clientes e procuro entender o processo inteiro antes de executar.'},
+{h:'Entrevista: “Por que devemos contratar você?”',t:'Porque já tenho prática com rotinas administrativas reais — documentos, registros, prazos e atendimento — num ambiente de muita cobrança e hierarquia. E ainda trago a parte de tecnologia: monto planilhas e sistemas que deixam o trabalho mais rápido e organizado.'},
+{h:'Cobrar retorno (7 dias depois)',t:cobrar({titulo:'[nome da vaga]',candidatadoEm:''})}]}
 function renderPerfil(){
   const p=perfil,ig='@'+(p.instagram||'riquelme.dev').replace(/^@/,'');
-  $('#cv').innerHTML=`<header><h2 style="font-size:28px">${esc(p.nome)}</h2><div style="font-weight:700;margin-top:4px">${esc(p.titulo)}</div>
-    <div class="contato"><span>${esc(p.cidade)}</span><span>${esc(p.email)}</span>${p.telefone?`<span>${esc(p.telefone)}</span>`:'<span>Telefone: adicione em “Editar meus dados”</span>'}${ghUrl()?`<a href="${esc(ghUrl())}" target="_blank" rel="noopener">github.com/${esc(p.github)}</a>`:''}</div></header>
+  $('#cv').innerHTML=`<header><h2 style="font-size:28px">${esc(p.nome)}</h2><div style="font-weight:700;margin-top:4px">${esc(p.titulo)}</div><div class="contato"><span>${esc(p.cidade)}</span><span>${esc(p.email)}</span>${p.telefone?`<span>${esc(p.telefone)}</span>`:'<span>Telefone: adicione em “Editar meus dados”</span>'}${ghUrl()?`<a href="${esc(ghUrl())}" target="_blank" rel="noopener">github.com/${esc(p.github)}</a>`:''}</div></header>
     <div class="ig">${IG_SVG}<div><span style="font-size:14px">Portfólio e trabalhos no Instagram</span><b>${esc(ig)}</b></div><a class="btn" href="${esc(igUrl())}" target="_blank" rel="noopener">Ver Instagram</a></div>
     <div class="sec"><h3>Resumo profissional</h3><p style="margin:0">${esc(p.resumo)}</p></div>
     <div class="sec"><h3>Objetivo</h3><p style="margin:0">${esc(p.objetivo||PERFIL_PADRAO.objetivo)}</p></div>
     <div class="sec"><h3>Experiência</h3>${EXPERIENCIAS.map(x=>`<div style="margin-top:10px"><b>${esc(x.cargo)}</b> <span class="sub">· ${esc(x.org)} · ${esc(x.quando)}</span><ul>${x.itens.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div>
     <div class="sec"><h3>Formação</h3>${FORMACAO.map(([a,b])=>`<div><b>${esc(a)}</b> <span class="sub">· ${esc(b)}</span></div>`).join('')}</div>
     <div class="sec"><h3>Competências</h3><div class="pills">${COMPETENCIAS.map(c=>`<span class="tag">${esc(c)}</span>`).join('')}</div></div>`;
-  const c=cfg.check||{},n=CHECK.filter(x=>c[x[0]]).length;$('#chkTxt').textContent=n+' de '+CHECK.length+' feitos';
-  if(!document.activeElement||!document.activeElement.dataset.ck)$('#check').innerHTML=CHECK.map(([k,t])=>`<li><label><input type="checkbox" data-ck="${k}" ${c[k]?'checked':''}><span>${esc(t)}</span></label></li>`).join('');
+  const c={...(cfg.check||{})};if(getChave())c.chave=true;const n=CHECK.filter(x=>c[x[0]]).length;$('#chkTxt').textContent=n+' de '+CHECK.length+' feitos';
+  if(!document.activeElement?.dataset?.ck)$('#check').innerHTML=CHECK.map(([k,t])=>`<li><label><input type="checkbox" data-ck="${k}" ${c[k]?'checked':''}><span>${esc(t)}</span></label></li>`).join('');
   $('#textos').innerHTML=textos().map((x,i)=>`<div class="txt"><h3>${esc(x.h)}</h3><pre>${esc(x.t)}</pre><button class="btn sm" data-cp="${i}">Copiar</button></div>`).join('');
 }
-function cvTexto(){const p=perfil;return [p.nome.toUpperCase(),p.titulo,[p.cidade,p.email,p.telefone].filter(Boolean).join(' · '),'Instagram profissional (portfólio): @'+(p.instagram||'riquelme.dev').replace(/^@/,'')+' — '+igUrl(),ghUrl()?'GitHub: '+ghUrl():'','','RESUMO PROFISSIONAL',p.resumo,'','OBJETIVO',p.objetivo||PERFIL_PADRAO.objetivo,'','EXPERIÊNCIA',...EXPERIENCIAS.flatMap(x=>[x.cargo+' — '+x.org+' ('+x.quando+')',...x.itens.map(i=>'• '+i),'']),'FORMAÇÃO',...FORMACAO.map(([a,b])=>'• '+a+' — '+b),'','COMPETÊNCIAS',COMPETENCIAS.join(' · ')].filter(x=>x!==false).join('\n')}
-const CHECK=[['indeed','Arrumar o currículo no Indeed (use “Comparar com meu perfil do Indeed”)'],['pdfig','Pôr @riquelme.dev e o GitHub no currículo em PDF (hoje o PDF não tem)'],['pdf2','Ter duas versões do PDF: Administrativo/DP e TI/Desenvolvimento'],['bioig','Deixar a bio do @riquelme.dev clara: “Desenvolvedor web · Recife · sites e sistemas” + link'],['destaques','Criar destaques no Instagram com os sites que você fez (um por cliente)'],['linkedin','Criar ou atualizar o LinkedIn com o mesmo resumo e o link do Instagram'],['github','Fixar 3 projetos no GitHub com README e link do site no ar'],['docs','Separar documentos: RG, CPF, CTPS digital, título, comprovante de residência, certificado de reservista'],['decl','Pedir declaração das funções exercidas (S1, Fisc Adm, Pagamentos) para comprovar experiência'],['refs','Combinar 2 referências profissionais (chefes de seção)'],['plataformas','Cadastrar também em Gupy, LinkedIn Vagas, CIEE e IEL (estágios), com o mesmo e-mail'],['entrevista','Treinar as respostas de entrevista em voz alta'],['esocial','Estudar o básico de eSocial e rotinas de DP (aparece nas vagas de Departamento Pessoal)']];
-function textos(){const ig='@'+(perfil.instagram||'riquelme.dev').replace(/^@/,''),tel=perfil.telefone||'[seu telefone]';return [
-{h:'Bio para o Instagram @riquelme.dev',t:'💻 Desenvolvedor web · Recife-PE\n🛠️ Sites, sistemas e planilhas para negócios\n🎓 ADS · UNINASSAU\n📩 Orçamentos e oportunidades no direct'},
-{h:'Mensagem para enviar currículo por e-mail',t:`Assunto: Currículo — [nome da vaga] — ${perfil.nome}\n\nOlá, tudo bem?\n\nVi a vaga de [nome da vaga] e gostaria de me candidatar. Tenho experiência em rotinas administrativas e de pessoal no Exército Brasileiro (Seção de Pessoal, Fiscalização Administrativa e Pagamentos), sou técnico em Análise e Desenvolvimento de Sistemas e curso o Tecnólogo em ADS na UNINASSAU. Tenho facilidade com planilhas e sistemas.\n\nAlguns trabalhos que desenvolvo estão no meu Instagram profissional: ${ig} (${igUrl()}).\n\nEnvio meu currículo em anexo e fico à disposição para uma conversa.\n\nAtenciosamente,\n${perfil.nome}\n${tel} · ${perfil.email}`},
-{h:'Mensagem curta (WhatsApp / LinkedIn / direct)',t:`Olá! Sou o Iago, de Recife. Vi a vaga de [nome da vaga] e tenho interesse. Tenho experiência administrativa no Exército (Pessoal, Fiscalização e Pagamentos) e formação em ADS. Meu portfólio está no Instagram ${ig}. Posso enviar meu currículo?`},
-{h:'Entrevista: “Fale sobre você”',t:'Sou o Iago, moro em Recife e estou concluindo meu tempo de serviço no Exército em janeiro. Lá trabalhei na parte administrativa: Seção de Pessoal, Fiscalização Administrativa e, antes, como Furriel na Seção de Pagamentos — então estou acostumado com documentos, prazos e conferência de dados. Paralelo a isso, sou técnico em ADS, curso o tecnólogo e faço sites e planilhas para pequenos negócios, que mostro no meu Instagram profissional. Agora quero levar essa organização para uma empresa e crescer na área.'},
-{h:'Entrevista: “Por que está saindo do Exército?”',t:'Meu tempo de serviço temporário termina em janeiro. Foi uma ótima escola de disciplina, responsabilidade e trabalho em equipe, e agora quero aplicar isso no mercado, numa área onde eu possa crescer e conciliar com a faculdade de ADS.'},
-{h:'Entrevista: “Qual seu ponto a melhorar?”',t:'Ainda não tenho experiência de carteira assinada fora do Exército. Por isso busco aprender rápido: faço faculdade, desenvolvo projetos reais para clientes e procuro entender o processo inteiro antes de executar.'},
-{h:'Entrevista: “Por que devemos contratar você?”',t:'Porque já tenho prática com rotinas administrativas reais — documentos, registros, prazos e atendimento — num ambiente de muita cobrança e hierarquia. E ainda trago a parte de tecnologia: monto planilhas e sistemas que deixam o trabalho mais rápido e organizado.'},
-{h:'Cobrar retorno (7 dias depois)',t:'Olá, tudo bem? Me candidatei à vaga de [nome da vaga] no dia [data] e gostaria de saber se o processo seletivo já tem alguma novidade. Continuo muito interessado. Obrigado!'}]}
-$('#check').addEventListener('change',e=>{const k=e.target.dataset.ck;if(!k)return;cfg={...cfg,check:{...(cfg.check||{}),[k]:e.target.checked}};putCfg()});
-const fp=$('#fp');const PCAMPOS=['nome','titulo','cidade','telefone','email','instagram','github','resumo'];
+function cvTexto(){const p=perfil;return [p.nome.toUpperCase(),p.titulo,[p.cidade,p.email,p.telefone].filter(Boolean).join(' · '),'Instagram profissional (portfólio): @'+(p.instagram||'riquelme.dev').replace(/^@/,'')+' — '+igUrl(),ghUrl()?'GitHub: '+ghUrl():'','','RESUMO PROFISSIONAL',p.resumo,'','OBJETIVO',p.objetivo||PERFIL_PADRAO.objetivo,'','EXPERIÊNCIA',...EXPERIENCIAS.flatMap(x=>[x.cargo+' — '+x.org+' ('+x.quando+')',...x.itens.map(i=>'• '+i),'']),'FORMAÇÃO',...FORMACAO.map(([a,b])=>'• '+a+' — '+b),'','COMPETÊNCIAS',COMPETENCIAS.join(' · ')].join('\n')}
+
+/* =====================================================================
+   10. JANELAS, FORMULÁRIOS E CLIQUES
+   ===================================================================== */
+const abrirOv=id=>$(id).classList.add('on'),fecharOv=()=>document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))fecharOv()}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharOv()});
+const fe=$('#fe'),CAMPOS=['titulo','empresa','local','link','salario','status','email','prazo','candidatadoEm','proxAcao','proxData','entrevistaData','entrevistaHora','notas'];
+fe.status.innerHTML=ST.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+function abrir(id){editId=id;delArm=false;$('#feDel').textContent='Excluir';const v=vagas.find(x=>x.id===id)||{status:'salva'};
+  $('#feT').textContent=id?'Editar vaga':'Nova vaga';$('#feDel').hidden=!id;
+  CAMPOS.forEach(k=>fe[k].value=(k==='email'?(v.email||v.contato?.email):v[k])||'');fe.visualizadaDia.value=v.visualizadaEm?iso(new Date(v.visualizadaEm)):'';abrirOv('#ov')}
+fe.addEventListener('submit',e=>{e.preventDefault();const old=vagas.find(x=>x.id===editId)||{criado:new Date().toISOString(),fonte:'manual'};const v={...old};
+  CAMPOS.forEach(k=>v[k]=fe[k].value.trim());if(!v.id)v.id=idVaga(v.titulo,v.empresa);
+  const vd=fe.visualizadaDia.value;v.visualizadaEm=vd?(old.visualizadaEm&&iso(new Date(old.visualizadaEm))===vd?old.visualizadaEm:vd+'T12:00:00'):'';
+  if(['candidatei','entrevista','oferta'].includes(v.status)&&!v.candidatadoEm)v.candidatadoEm=hoje();
+  if(!v.analise){v.analise=analiseRapida(v,v.notas);Object.assign(v,notaDe(v.analise))}
+  putVaga(v);fecharOv();toast('Vaga salva')});
+$('#feDel').onclick=()=>{if(!delArm){delArm=true;$('#feDel').textContent='Toque de novo pra excluir';return}delVaga(editId);fecharOv();toast('Vaga excluída')};
+function abrirTexto(modo){modoTexto=modo;const f=$('#fTexto');f.t.value='';
+  $('#txT').textContent=modo==='notif'?'Colar notificações do Indeed':'Restaurar backup';
+  $('#txS').textContent=modo==='notif'?'No Indeed (site ou app), abra o sino de Notificações, selecione tudo, copie e cole aqui. O app entende “viu sua candidatura”, convites, entrevistas e mensagens.':'Cole aqui o texto do backup que você copiou antes. Isso substitui os dados atuais deste celular.';
+  abrirOv('#ov4');setTimeout(()=>f.t.focus(),50)}
+$('#fTexto').addEventListener('submit',e=>{e.preventDefault();const t=e.target.t.value;
+  if(modoTexto==='notif'){const ns=lerNotificacoesIndeed(t);const antes=new Set(todasNotifs().map(n=>n.id));const novas=ns.filter(n=>!antes.has(n.id));notifsLocal=[...novas,...notifsLocal].slice(0,400);aplicarNotifs();saveLocal();render();fecharOv();
+    const v=novas.filter(n=>n.tipo==='visualizou').length,c=novas.filter(n=>n.tipo==='convite').length;toast(novas.length?`${novas.length} ${novas.length===1?'notificação nova':'notificações novas'}: ${v} ${v===1?'empresa viu':'empresas viram'}, ${c} ${c===1?'convite':'convites'}`:'Nenhuma notificação nova nesse texto')}
+  else{try{const d=JSON.parse(t);if(!Array.isArray(d.vagas))throw 0;vagas=d.vagas;notifsLocal=d.notifsLocal||[];cfg={...cfg,...(d.cfg||{})};perfil={...PERFIL_PADRAO,...(d.perfil||{})};saveLocal();render();fecharOv();toast('Backup restaurado')}catch(x){toast('Texto de backup inválido')}}});
+$('#fChave').addEventListener('submit',e=>{e.preventDefault();const v=$('#chaveIn').value.trim();if(!v)return;try{localStorage.setItem(LS_CHAVE,v)}catch(x){}$('#chaveMsg').innerHTML='<p class="sub">Abrindo…</p>';baixarFeed(true)});
+const fp=$('#fp'),PCAMPOS=['nome','titulo','cidade','telefone','email','instagram','github','resumo'];
 $('#editPerfil').onclick=()=>{PCAMPOS.forEach(k=>fp[k].value=perfil[k]||'');abrirOv('#ov3')};
-fp.addEventListener('submit',e=>{e.preventDefault();const p={...perfil};PCAMPOS.forEach(k=>p[k]=fp[k].value.trim());p.instagram=p.instagram.replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/.*$/,'');perfil=p;putPerfil();fecharOv();toast('Dados salvos')});
+fp.addEventListener('submit',e=>{e.preventDefault();const p={...perfil};PCAMPOS.forEach(k=>p[k]=fp[k].value.trim());p.instagram=p.instagram.replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/.*$/,'');perfil=p;saveLocal();render();fecharOv();toast('Dados salvos')});
 $('#copiarCv').onclick=()=>copiar(cvTexto(),'Currículo copiado');
 $('#copiarIg').onclick=()=>copiar(igUrl(),'Link do Instagram copiado');
-$('#cmpIndeed').onclick=compararIndeed;
-
-/* =====================================================================
-   9. CLIQUES (um único "ouvinte" para todos os botões dinâmicos)
-   ===================================================================== */
-document.addEventListener('click',e=>{
-  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-  if(d.ed)abrir(d.ed);
-  if(d.f){filtro=d.f;renderVagas()}
-  if(d.ef){efiltro=d.ef;renderEmails()}
-  if(d.go==='varrer')varrer();
-  if(d.go==='emails')lerEmails();
-  if(d.env){const v={...vagas.find(x=>x.id===d.env)};v.status='candidatei';v.candidatadoEm=hoje();v.proxAcao='Cobrar retorno';v.proxData=addDias(hoje(),7);putVaga(v);toast('Boa! Cobrança de retorno marcada pra '+br(v.proxData))}
-  if(d.ent){const v={...vagas.find(x=>x.id===d.ent)};v.status='entrevista';v.respondeu=true;v.proxAcao='Entrevista';v.proxData='';putVaga(v);abrir(v.id);toast('Coloque a data e a hora da entrevista')}
-  if(d.p){$('#bq').value=d.p;$('#bl').value=d.l||'Recife, PE';buscar()}
-  if(d.sv!=null){if(salvarRes(res[+d.sv])){t.disabled=true;t.textContent='Salva ✓';toast('Salva em Minhas vagas')}}
-  if(d.det!=null){const r=res[+d.det];detalhes(r.jobId,null,r.titulo)}
-  if(d.detV){const v=vagas.find(x=>x.id===d.detV);detalhes(v.jobId,v.id,v.titulo)}
-  if(d.emp)empresa(d.emp,d.cargo);
-  if(d.em!=null)lerEmail(+d.em);
-  if(d.emv!=null)emailParaVaga(+d.emv);
-  if(d.cp!=null)copiar(textos()[+d.cp].t);
-  if(t.id==='cpCv2')copiar(cvTexto(),'Currículo copiado: cole no Indeed');
-});
+$('#colar').onclick=()=>abrirTexto('notif');
+$('#restaurar').onclick=()=>abrirTexto('backup');
+$('#backup').onclick=()=>copiar(JSON.stringify({vagas,notifsLocal,cfg,perfil}),'Backup copiado: cole nas Notas do iPhone');
+$('#trocarChave').onclick=()=>{try{localStorage.removeItem(LS_CHAVE)}catch(x){}feed=null;location.hash='#hoje';$('#fChave').hidden=false;$('#chaveMsg').innerHTML='';render()};
+$('#atualizar').onclick=()=>baixarFeed(true);
+$('#check').addEventListener('change',e=>{const k=e.target.dataset.ck;if(!k)return;cfg={...cfg,check:{...(cfg.check||{}),[k]:e.target.checked}};putCfg()});
 $('#q').addEventListener('input',renderVagas);$('#nova').onclick=()=>abrir(null);
-$('#fb').addEventListener('submit',e=>{e.preventDefault();buscar()});
-$('#lerEmails').onclick=lerEmails;
 $('#saida').addEventListener('change',e=>{cfg={...cfg,saida:e.target.value};putCfg()});
 $('#meta').addEventListener('change',e=>{cfg={...cfg,meta:Math.max(1,+e.target.value||10)};putCfg()});
-const PRE=[['Auxiliar administrativo'],['Assistente de departamento pessoal'],['Estágio TI'],['Analista de suporte júnior'],['Desenvolvedor web'],['Estágio administrativo'],['Jovem aprendiz'],['Desenvolvedor front-end júnior','remote']];
-$('#presets').innerHTML=PRE.map(([p,l])=>`<button class="chip" data-p="${esc(p)}" data-l="${esc(l||'')}">${esc(p)}${l?' (remoto)':''}</button>`).join('');
+document.addEventListener('click',e=>{
+  const lida=e.target.closest('[data-lida]');if(lida){cfg.lidas={...(cfg.lidas||{}),[lida.dataset.lida]:1};saveLocal();setTimeout(renderCaixa,50)}
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.ed){fecharOv();abrir(d.ed)}
+  if(d.an)mostrarAnalise(d.an);
+  if(d.f){filtro=d.f;renderVagas()}
+  if(d.cf){cfiltro=d.cf;renderCaixa()}
+  if(d.quero){const v=vagas.find(x=>x.id===d.quero);putVaga({...v,status:'salva'});fecharOv();toast('Foi para “Quero”. Candidate-se e toque em Enviei ✓')}
+  if(d.pula){const v=vagas.find(x=>x.id===d.pula);putVaga({...v,status:'encerrada',notas:(v.notas?v.notas+' ':'')+'Descartada.'});toast('Descartada')}
+  if(d.env){const v={...vagas.find(x=>x.id===d.env)};v.status='candidatei';v.candidatadoEm=hoje();v.proxAcao='Cobrar retorno';v.proxData=addDias(hoje(),7);putVaga(v);toast('Boa! Cobrança de retorno marcada pra '+br(v.proxData))}
+  if(d.ent){const v={...vagas.find(x=>x.id===d.ent)};v.status='entrevista';v.respondeu=true;v.proxAcao='Entrevista';v.proxData='';putVaga(v);abrir(v.id);toast('Ponha a data e a hora da entrevista')}
+  if(d.cp!=null)copiar(textos()[+d.cp].t);
+  if(d.cpmsg){const v=vagas.find(x=>x.id===d.cpmsg);copiar(v.analise?.mensagem||msgPadrao(v),'Mensagem copiada')}
+});
+function marcarLidas(){const l={...(cfg.lidas||{})};itensCaixa().forEach(i=>l[i.id]=1);cfg.lidas=l;saveLocal()}
 
 /* =====================================================================
-   10. ROTAS (#hoje, #vagas, #buscar, #emails, #perfil) E INICIALIZAÇÃO
+   11. ROTAS E INICIALIZAÇÃO
    ===================================================================== */
-const VIEWS=['hoje','vagas','buscar','emails','perfil'];
+const VIEWS=['hoje','vagas','caixa','buscar','perfil'];
 function rota(){const v=(location.hash||'#hoje').slice(1);const ok=VIEWS.includes(v)?v:'hoje';
   document.querySelectorAll('.view').forEach(x=>x.hidden=x.id!=='v-'+ok);
-  document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===ok?'page':'false'));window.scrollTo(0,0)}
-function render(){renderHoje();renderVagas();renderPerfil();if(res.length)renderRes()}
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===ok?'page':'false'));
+  window.scrollTo(0,0);if(ok==='caixa')setTimeout(()=>{marcarLidas();renderCaixa()},2500)}
+function render(){renderHoje();renderVagas();renderCaixa();renderBuscar();renderPerfil()}
 window.addEventListener('hashchange',rota);
-
-loadLocal();render();rota();
-$('#sync').textContent='Carregando…';
-// Conectores (Indeed, Gmail, Agenda): null quando o app está fora do Claude
-(async()=>{try{mcp=await window.claude?.use?.('mcp')}catch(e){mcp=null}})();
-// Banco de dados na nuvem: assina as vagas, a configuração e o perfil
-(async()=>{
-  try{db=await window.claude?.use?.('db')}catch(e){db=null}
-  if(!db){$('#sync').textContent='Salvo só neste aparelho';return}
-  let ok=false;const tm=setTimeout(()=>{if(!ok)$('#sync').textContent='Sem conexão: mostrando cópia local'},10000);
-  db.collection('vagas').onSnapshot(s=>{if(!s.metadata.fromCache){ok=true;clearTimeout(tm);$('#sync').textContent='Sincronizado ✓'}
-    vagas=s.docs.map(d=>({id:d.id,...d.data()}));saveLocal();render()},()=>{clearTimeout(tm);$('#sync').textContent='Salvo só neste aparelho'});
-  db.doc('app/config').onSnapshot(s=>{if(s.exists){cfg={...cfg,...s.data()};saveLocal();render()}},()=>{});
-  db.doc('app/perfil').onSnapshot(s=>{if(s.exists){perfil={...PERFIL_PADRAO,...s.data()};saveLocal();render()}},()=>{});
-})();
+loadLocal();if(feed)juntarFeed();render();rota();
+if(!getChave())$('#fChave').hidden=false;
+baixarFeed(false);
+// ao voltar para o app (iPhone), busca de novo se passaram 10 minutos
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-ultimaBaixa>6e5)baixarFeed(false)});
 }
 </script>
 </body>

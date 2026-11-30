@@ -1,68 +1,57 @@
-# Publicar e atualizar o app
+# Publicar, atualizar e mudar o robô
 
 ← [Voltar ao README](../README.md)
 
 ---
 
-## Opção 1: GitHub Pages (grátis, modo local)
+## Vercel (onde o app mora)
 
-Deixa o app num endereço público do tipo `https://riquelmedevcoders.github.io/rumoemprego/`.
+O site **https://rumoemprego.vercel.app** é publicado pela Vercel a partir da branch `main` deste repositório.
 
-1. No GitHub, abra o repositório **rumoemprego**.
-2. Vá em **Settings** → **Pages** (menu da esquerda).
-3. Em **Build and deployment → Source**, escolha **Deploy from a branch**.
-4. Em **Branch**, escolha **main** e a pasta **/ (root)**. Clique em **Save**.
-5. Espere 1 ou 2 minutos e recarregue a página: o link aparece no topo.
-6. No celular, abra o link e use **Adicionar à tela inicial** (Chrome: menu ⋮; Safari: botão compartilhar).
+- **Todo `git push` na `main` publica sozinho** em cerca de 1 minuto, inclusive os pushes do robô.
+- O `vercel.json` manda o navegador **nunca guardar em cache** o feed (`/dados/*`) nem a página (`/`). Assim, o iPhone sempre pega a versão nova.
+- Não há build: a Vercel serve os arquivos como estão (site estático).
 
-Nesse modo os dados ficam só no navegador do celular, e Indeed/Gmail/Agenda não ficam integrados (os botões abrem o site do Indeed). Veja a tabela de modos no README.
-
-> O site é público, mas **não mostra nenhum dado seu** para quem acessa: cada pessoa vê o próprio `localStorage`, vazio. Seu telefone não está no código.
+Se um dia o site parar de atualizar, confira no painel da Vercel → projeto → **Deployments** se o último commit aparece como *Ready*.
 
 ---
 
-## Opção 2: Artifact no Claude (todos os recursos)
-
-É a versão principal, com Indeed, Gmail, Google Agenda e sincronização entre aparelhos. Ela já está publicada na conta do Iago e é privada. Para atualizar a partir deste repositório, peça ao Claude: *“publica o index.html do rumoemprego no meu app Rumo ao Emprego”*.
-
-Capacidades declaradas no artifact:
-
-```json
-{
-  "db":  { "rules": [ { "path": "", "read": "view", "write": "owner" } ] },
-  "user": {},
-  "mcp": { "servers": [
-    { "server": "Indeed",          "tools": ["search_jobs", "get_job_details", "get_company_data", "get_resume"] },
-    { "server": "Gmail",           "tools": ["search_threads", "get_thread"] },
-    { "server": "Google Calendar", "tools": ["create_event"] }
-  ]}
-}
-```
-
----
-
-## Fluxo de atualização com Git
+## Atualizar o app (código)
 
 ```bash
-# 1. baixar a versão mais nova (se mexeu em outro computador)
-git pull
-
-# 2. editar o index.html e testar abrindo no navegador
-
-# 3. ver o que mudou
-git status
-git diff
-
-# 4. preparar, registrar e enviar
+git pull                          # SEMPRE antes: o robô faz commits no feed
+# edite index.html
+python3 -m http.server 8000       # teste em http://localhost:8000
 git add index.html
-git commit -m "feat: adiciona busca por bairro"
+git commit -m "feat: o que mudou"
 git push
 ```
 
-Depois do `git push`, o GitHub Pages atualiza sozinho em cerca de 1 minuto.
+Checklist antes do push:
+- [ ] Testei no modo celular do navegador (390px de largura).
+- [ ] Digitei a chave e o feed abriu.
+- [ ] Nenhum dado pessoal (telefone, data de nascimento) no código.
+- [ ] Se mudei os ids (`hash`, `idVaga`, `idNotif`), mudei **igual** no `scripts/feed.mjs`.
+- [ ] Atualizei o `CHANGELOG.md`.
 
-### Checklist antes de cada commit
-- [ ] Abri o `index.html` no navegador e nenhuma aba quebrou.
-- [ ] Testei em tela de celular (DevTools → modo responsivo, 390px).
-- [ ] Não coloquei telefone, data de nascimento ou outro dado pessoal no código.
-- [ ] Atualizei o `CHANGELOG.md` se a mudança for visível.
+---
+
+## Mudar o robô
+
+O texto da tarefa agendada é curto de propósito: ele manda o robô **seguir `docs/ROBO.md`**. Para mudar o que o robô faz (termos de busca, regra da nota, quantas vagas detalhar, consultas do Gmail), **edite `docs/ROBO.md` e dê push**. A próxima rodada já usa a versão nova.
+
+Para mudar o **horário**, pausar ou rodar agora: no Claude, abra as tarefas agendadas → **Rumo ao Emprego — robô de vagas**.
+
+---
+
+## Trocar a chave
+
+1. Gere uma chave nova (4 palavras + número).
+2. Abra o feed com a chave antiga e grave com a nova:
+   ```bash
+   RUMO_CHAVE='antiga' node scripts/feed.mjs decrypt /tmp/f.json
+   RUMO_CHAVE='nova'   node scripts/feed.mjs encrypt /tmp/f.json && rm /tmp/f.json
+   git add dados/feed.enc.json && git commit -m "chore: troca a chave do feed" && git push
+   ```
+3. Atualize a chave no texto da tarefa agendada.
+4. No iPhone: **Perfil → Trocar chave do robô** e digite a nova.

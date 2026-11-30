@@ -1,93 +1,106 @@
-# Modelo de dados, persistência e privacidade
+# Dados: feed do robô, dados do iPhone, ids e criptografia
 
 ← [Voltar ao README](../README.md)
 
 ---
 
-## Onde os dados ficam
+## Dois lugares, dois donos
 
-| Modo | Armazenamento | Alcance |
+| Onde | Quem escreve | O que tem |
 |---|---|---|
-| Dentro do Claude | Banco de documentos do artifact (capacidade `db`) | Sincroniza entre celular e PC, em tempo real |
-| Fora do Claude | `localStorage`, chave `rumo-emprego-v1` | Só aquele navegador, naquele aparelho |
+| `dados/feed.enc.json` (repositório/Vercel) | **Robô** | Vagas analisadas, notificações, e-mails, resumo da rodada |
+| `localStorage` do iPhone | **Você (app)** | Status das vagas, datas, notas, notificações coladas, checklist, perfil, cópia do feed |
 
-Nos dois modos, o app também grava uma **cópia local** no `localStorage`. Assim a tela abre na hora, mesmo antes do banco responder.
+O app **junta** os dois: as vagas do feed entram como **Nova**, e a partir daí o status é seu. Quando o robô atualiza uma vaga, só os campos dele mudam (`titulo, empresa, local, link, salario, tipo, publicada, fonte, nota, nivel, recomendacao, analise, contato, encontradaEm`). Status, datas e notas **nunca** são sobrescritos.
 
-### Regras de acesso do banco
+---
+
+## Criptografia do feed
 
 ```json
-{ "db": { "rules": [ { "path": "", "read": "view", "write": "owner" } ] } }
+{
+  "v": 1,
+  "alg": "AES-GCM-256/PBKDF2-SHA256",
+  "iter": 200000,
+  "salt": "base64 (16 bytes aleatórios)",
+  "iv":   "base64 (12 bytes aleatórios)",
+  "dados": "base64 (JSON do feed cifrado + etiqueta de autenticação)",
+  "atualizado": "2026-11-30T21:40:00Z"
+}
 ```
 
-- `read: "view"`: quem consegue abrir o artifact consegue ler os dados (o artifact é privado, então só o dono abre);
-- `write: "owner"`: **só o dono** grava. Mesmo que um dia o link seja compartilhado, ninguém mais altera suas vagas.
+1. **PBKDF2-SHA256** transforma a senha numa chave de 256 bits, usando o `salt` e 200.000 repetições (torna ataques de adivinhação muito lentos).
+2. **AES-GCM** cifra o JSON e ainda **autentica**: se alguém mudar um byte, a abertura falha. É por isso que uma chave errada dá erro em vez de mostrar lixo.
+3. `salt` e `iv` são novos a cada gravação.
+
+O robô cifra com `scripts/feed.mjs` (Node, `webcrypto`); o app decifra com `crypto.subtle` (navegador). É o mesmo algoritmo nos dois lados.
 
 ---
 
-## Coleção `vagas/` (um documento por vaga)
+## Formato do feed (depois de decifrado)
 
-Caminho: `vagas/<id>`. O `id` é gerado pelo app (`v` + data em base 36 + 4 caracteres aleatórios) ou é um nome legível nas vagas iniciais (ex.: `vagas/albert-sabin`).
+```json
+{
+  "versao": 1,
+  "atualizado": "ISO",
+  "resumo": { "texto": "…", "destaques": ["…"], "em": "ISO" },
+  "vagas": [ /* até 250, mais novas primeiro */ ],
+  "notificacoes": [ /* até 300 */ ],
+  "emails": [ /* até 200 */ ]
+}
+```
 
-| Campo | Tipo | Exemplo | Significado |
-|---|---|---|---|
-| `titulo` | texto | `Assistente de Departamento Pessoal` | Cargo |
-| `empresa` | texto | `Hospital Albert Sabin` | Empresa ou recrutadora |
-| `local` | texto | `Ilha do Leite, Recife` | Cidade/bairro ou “Remoto” |
-| `link` | texto (https) | `https://to.indeed.com/...` | Link da vaga ou do e-mail |
-| `jobId` | texto | `JOBSEARCH_30` | Código do Indeed para buscar detalhes (temporário) |
-| `salario` | texto | `R$ 2.510,96` | Salário, se informado |
-| `status` | texto | `salva` · `candidatei` · `entrevista` · `oferta` · `encerrada` | Etapa |
-| `fit` | número 1–3 | `3` | Nota de compatibilidade |
-| `porque` | texto | `CLT, acima do seu mínimo…` | Justificativa da nota |
-| `prazo` | data `AAAA-MM-DD` | `2026-11-30` | Último dia para enviar |
-| `candidatadoEm` | data | `2026-12-01` | Quando você enviou |
-| `proxAcao` | texto | `Cobrar retorno` | Próxima ação |
-| `proxData` | data | `2026-12-08` | Data da próxima ação |
-| `entrevistaData` | data | `2026-12-10` | Dia da entrevista |
-| `entrevistaHora` | `HH:MM` | `14:00` | Hora da entrevista |
-| `naAgenda` | booleano | `true` | Já foi posta na Google Agenda |
-| `respondeu` | booleano | `true` | A empresa deu retorno (conta na taxa de resposta) |
-| `descricao` | texto (até 6000 caracteres) | — | Descrição completa puxada do Indeed |
-| `notas` | texto | `Currículo por e-mail: …` | Anotações livres |
-| `fonte` | texto | `Indeed` · `Gmail` · `manual` | De onde veio |
-| `criado` / `atualizado` | data-hora ISO | `2026-11-30T16:00:00Z` | Controle |
-
-**Regras automáticas:**
-- **Enviei ✓** → `status=candidatei`, `candidatadoEm=hoje`, `proxAcao="Cobrar retorno"`, `proxData=hoje+7`.
-- **Fui chamado** → `status=entrevista`, `respondeu=true`.
-- Salvar o formulário com status diferente de Salva/Encerrada e sem `candidatadoEm` → preenche com hoje.
-
----
-
-## Documento `app/config`
-
+### Vaga (campos do robô)
 | Campo | Exemplo | Significado |
 |---|---|---|
-| `saida` | `2027-01-31` | Data de saída do Exército (contagem regressiva) |
-| `meta` | `10` | Meta de candidaturas por semana |
-| `check` | `{ "indeed": true, "docs": false }` | Itens marcados no checklist |
-| `vistos` | `["https://to.indeed.com/..."]` | Links já vistos em varreduras (até 800), usados para marcar **Nova** |
-| `ultimaVarredura` | data-hora ISO | Última varredura do Indeed |
-| `ultimaLeituraEmail` | data-hora ISO | Última leitura do Gmail |
+| `id` | `v-1x2y3z` | `"v-" + hash(norm(titulo) + "|" + norm(empresa))` |
+| `titulo`, `empresa`, `local` | | Identificação |
+| `link` | `https://to.indeed.com/…` | Link da vaga |
+| `salario`, `tipo`, `publicada`, `prazo` | | Dados da vaga |
+| `fonte` | `Indeed` · `Convite Indeed` · `Alerta por e-mail` · `Gmail` | Origem |
+| `nota` | `82` | Compatibilidade de 0 a 100 |
+| `nivel` | `3` | 3 (≥70), 2 (45–69), 1 (<45) |
+| `recomendacao` | `candidatar` · `tentar` · `pular` | Conselho |
+| `contato` | `{ "email": "…", "whatsapp": "…" }` | Só se a vaga informar |
+| `analise` | objeto | `tipo, resumo, combina[], falta[], requisitos[], beneficios[], jornada, salarioComentario, comoCandidatar, dicas[], mensagem` |
+| `encontradaEm` | ISO | Primeira vez que o robô viu |
 
-## Documento `app/perfil`
-
-| Campo | Significado |
+### Notificação
+| Campo | Valores |
 |---|---|
-| `nome`, `titulo`, `cidade`, `email` | Cabeçalho do currículo |
-| `telefone` | **Só no banco/aparelho, nunca no código público** |
-| `instagram` | Usuário do Instagram profissional, sem `@` (`riquelme.dev`) |
-| `github` | Usuário do GitHub (`RiquelmeDevCoders`) |
-| `resumo`, `objetivo` | Textos do currículo (se vazios, usa o padrão do código) |
+| `id` | `"n-" + hash(tipo + "|" + norm(empresa) + "|" + norm(vaga))` (sem a data, para não duplicar quando “33 min” vira “1 h”) |
+| `tipo` | `visualizou` · `convite` · `entrevista` · `mensagem` · `retorno` · `status` · `outro` |
+| `empresa`, `vaga`, `local`, `texto` | |
+| `quando` | ISO (calculado de “33 min”, “2 dias”…) |
+| `fonte` | `Indeed` · `Indeed (e-mail)` · `Indeed (colado)` |
 
-As experiências, a formação e as competências ficam no código (`EXPERIENCIAS`, `FORMACAO`, `COMPETENCIAS`), porque mudam pouco e são informações profissionais públicas.
+### E-mail
+`id` (conversa do Gmail), `assunto`, `de`, `deEmail`, `data`, `cat` (`entrevista|retorno|candidatura|alerta|indeed|outro`), `categoria` (rótulo), `url` (Gmail), `resumo`, `acao`, `vagaId` (opcional).
 
 ---
 
-## Privacidade
+## O que as notificações fazem nas vagas (`aplicarNotifs`)
 
-- **Repositório público, dados privados.** O código não tem telefone, data de nascimento nem idade. Esses dados só existem no banco do artifact (privado) ou no aparelho.
-- **Gmail só leitura.** As ferramentas declaradas são `search_threads` e `get_thread`. O app não tem permissão para enviar, apagar ou etiquetar e-mails.
-- **Agenda só com toque.** O evento só é criado quando você toca em *Pôr entrevista na Google Agenda*, uma vez por toque. O app não tenta de novo sozinho, para evitar evento duplicado.
-- **Texto de fora nunca vira código.** Tudo que vem do Indeed, do Gmail ou do banco passa por `esc()` antes de aparecer na tela, e só links `https://` são clicáveis (`safe()`).
-- **Limites:** até 25.000 documentos por artifact. Se o limite estourar, o app avisa para excluir vagas antigas.
+| Notificação | Efeito |
+|---|---|
+| `visualizou` | Procura uma vaga da mesma empresa (comparação sem acentos, ignorando “Ltda”, “Confidencial”…). Se acha: marca `visualizadaEm` e o status vai para Candidatei. Se não acha: **cria** “Candidatura pelo Indeed” com 👀 |
+| `convite` | Cria a vaga (id da vaga + empresa) como **Nova**, com análise rápida, e marca `convite: true`. Se o robô já analisou, usa a análise dele |
+| `entrevista` | Marca `respondeu` e muda o status para Entrevista |
+| `mensagem` / `retorno` | Marca `respondeu` (entra na taxa de resposta) |
+
+---
+
+## Dados do iPhone (`localStorage`)
+
+| Chave | Conteúdo |
+|---|---|
+| `rumo-emprego-v3` | `{ vagas, notifsLocal, cfg, perfil }` |
+| `rumo-chave` | A chave do robô (só neste aparelho) |
+| `rumo-feed` | Última cópia decifrada do feed (para abrir sem internet) |
+
+`cfg`: `saida` (data), `meta`, `check` (checklist), `lidas` (itens da Caixa já vistos).
+Campos que **você** controla na vaga: `status`, `candidatadoEm`, `visualizadaEm`, `prazo`, `email`, `proxAcao`, `proxData`, `entrevistaData`, `entrevistaHora`, `notas`, `respondeu`, `convite`.
+
+**Backup:** *Perfil → Copiar backup* gera o JSON de `rumo-emprego-v3`. *Restaurar backup* substitui tudo.
+
+> O iOS pode limpar os dados de sites que ficam muito tempo sem uso. No app instalado na tela de início isso é raro, mas faça backup semanal.

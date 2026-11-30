@@ -1,86 +1,87 @@
-# Como usar o Rumo ao Emprego no dia a dia
-
-Guia prático: o que fazer em cada sessão de busca e para que serve cada botão.
+# Como usar o Rumo ao Emprego no iPhone
 
 ← [Voltar ao README](../README.md)
 
 ---
 
-## Primeira vez (10 minutos)
+## Instalar (uma vez, 3 minutos)
 
-1. **Abra o app pelo Claude** (site ou app do celular) para ter Indeed, Gmail e Agenda funcionando.
-2. Vá em **Perfil → Editar meus dados** e confira **telefone**, **e-mail** e **Instagram** (`riquelme.dev`). Toque em **Salvar**.
-3. Em **Hoje**, ajuste a **Data da saída** do Exército e a **Meta semanal** (sugestão: 10).
-4. Em **Perfil**, toque em **Comparar com meu perfil do Indeed**. O app lista o que está faltando no seu cadastro. Toque em **Copiar currículo do app**, depois em **Editar no Indeed**, e cole/ajuste lá.
-5. Ainda em **Perfil**, copie a **Bio para o Instagram** e cole no @riquelme.dev.
+1. No **Safari**, abra **https://rumoemprego.vercel.app**.
+2. **Compartilhar → Adicionar à Tela de Início → Adicionar.**
+3. Abra pelo ícone verde **RE** e digite a **chave do robô** na aba Hoje.
+4. **Perfil → Editar meus dados**: confira telefone e Instagram (`riquelme.dev`).
+5. **Perfil → Textos prontos**: copie a **Bio para o Instagram** e cole no @riquelme.dev.
 
-> Na primeira vez que você usar o Indeed, o Gmail ou a Agenda pelo app, o Claude pergunta se autoriza. Toque em **Permitir**.
-
----
-
-## Rotina de busca (segunda, quarta e sexta, 30 minutos)
-
-O evento **🎯 Busca de vagas** na sua Google Agenda lembra você. Em cada sessão:
-
-### 1. Varrer o Indeed (5 min)
-- **Hoje → Varrer o Indeed agora** (ou aba **Indeed → Varrer tudo agora**).
-- O app faz 12 buscas seguidas e mostra o progresso. Vagas com a etiqueta **Nova** apareceram desde a última varredura.
-- Toque em **Salvar todas ●●●** para guardar as de nota máxima, ou salve uma por uma.
-- Antes de salvar, use **Detalhes** para ler requisitos e salário, e **Empresa** para ver avaliações de funcionários.
-
-### 2. Checar os e-mails (3 min)
-- **Hoje → Checar e-mails de vagas** (ou aba **E-mails → Atualizar**).
-- Olhe primeiro os filtros **Entrevista** e **Retorno**.
-- Se um e-mail é de uma candidatura que não está no app, toque em **Virar vaga**.
-
-### 3. Enviar candidaturas (20 min)
-- Aba **Vagas**, filtro **Salva**. As de ●●● ficam no topo.
-- Abra o link, candidate-se no site e volte ao app para tocar em **Enviei ✓**.
-  - O app conta a candidatura na meta da semana.
-  - E agenda **Cobrar retorno** para daqui a 7 dias.
-- Se a vaga pede currículo por e-mail, use o texto **Mensagem para enviar currículo por e-mail** do Perfil (já cita o @riquelme.dev).
-
-### 4. Fechar o dia (2 min)
-- Em **Hoje → Próximos passos**, resolva o que estiver **Atrasado** ou **Hoje**.
-- Para cobrar retorno, use o texto **Cobrar retorno (7 dias depois)**.
+> Use sempre pelo ícone. O app aberto pelo Safari e o app da tela de início guardam dados separados no iPhone.
 
 ---
 
-## Quando te chamarem para entrevista
+## Rotina diária (15 minutos)
 
-1. Na vaga, toque em **Fui chamado**. O formulário abre.
-2. Preencha **Data da entrevista** e **Hora da entrevista**.
-3. Toque em **Pôr entrevista na Google Agenda**. O evento é criado com lembretes de 1 dia e de 2 horas antes.
-4. Toque em **Salvar**.
-5. Revise em **Perfil → Textos prontos** as respostas de “Fale sobre você”, “Por que está saindo do Exército?”, “Qual seu ponto a melhorar?” e “Por que devemos contratar você?”.
-6. Use **Empresa** para conhecer a empresa antes da conversa.
+O robô trabalha às 7h40 e às 18h40, e você recebe o aviso no celular. Depois:
+
+### 1. Hoje (2 min)
+Leia o **resumo do robô** e olhe **Quem viu você** e **Próximos passos**.
+
+### 2. Novas vagas (5 min)
+Na aba **Vagas**, filtro **Nova**, para cada vaga:
+- leia o resumo no cartão e, se interessar, toque em **Análise**;
+- **Quero**: vai para a lista de envio;
+- **Descartar**: some da lista.
+
+O que a cor da recomendação quer dizer:
+- **Candidate-se** (verde): combina muito, mande hoje.
+- **Vale tentar** (amarelo): combina em parte; leia “O que falta”.
+- **Pular**: não combina agora (outro país, inglês fluente, nível sênior, golpe…).
+
+### 3. Enviar (5 min)
+Filtro **Quero**:
+- Se a vaga tem e-mail, use **Enviar e-mail**: o Mail abre com a mensagem pronta. **Anexe o PDF do currículo** e envie.
+- Se é pelo Indeed ou por site, abra a vaga (toque no título), candidate-se e cole a **mensagem pronta** da análise (botão **Copiar mensagem**) no campo de apresentação.
+- Volte e toque em **Enviei ✓**.
+
+### 4. Caixa (3 min)
+- Abra o sino do Indeed, **copie as notificações** e cole em **Caixa → Colar notificações do Indeed**.
+- Leia os e-mails que o robô trouxe. Use **Responder** se for o caso.
 
 ---
 
-## Status de uma vaga
+## “Viu” e “não viu”
 
-| Status | Quando usar |
-|---|---|
-| **Salva** | Você achou a vaga mas ainda não enviou |
-| **Candidatei** | Você enviou o currículo |
-| **Entrevista** | Te chamaram (entrevista, dinâmica, teste) |
-| **Oferta** | Recebeu proposta |
-| **Encerrada** | Não passou, desistiu ou a vaga fechou |
+| No cartão | Significa | O que fazer |
+|---|---|---|
+| **👀 Empresa viu · há 2 h** | A empresa abriu sua candidatura | Se em 5 dias não houver contato, use **Cobrar retorno** |
+| **Ainda não viu · 3 dias** | Enviada, mas ninguém abriu | Espere |
+| **Ainda não viu · 12 dias** (rosa) | Provavelmente parada | Cobre por e-mail ou siga em frente |
 
-A **taxa de resposta** em Hoje é: vagas em Entrevista/Oferta (ou que tiveram retorno pelo Gmail) ÷ candidaturas enviadas.
+Quando uma empresa vê uma candidatura que não está no app, ele **cria a candidatura sozinho** (“Candidatura pelo Indeed”). Toque em **Editar** e ponha o cargo.
+
+---
+
+## Quando te chamarem
+
+1. **Fui chamado** no cartão → preencha **data e hora da entrevista** → **Salvar**.
+2. **Pôr na agenda** → a Google Agenda abre com o evento pronto → salve.
+3. Revise em **Perfil → Textos prontos** as respostas de entrevista.
+4. Releia a **Análise** da vaga: os pontos de “O que falta” são as perguntas mais prováveis.
+
+---
+
+## Backup (1 vez por semana)
+**Perfil → Copiar backup** → cole numa nota do app Notas. Se trocar de celular ou o iPhone apagar os dados do app: **Restaurar backup** e cole.
 
 ---
 
 ## Perguntas comuns
 
-**O topo mostra “Salvo só neste aparelho”. Por quê?**
-Você abriu fora do Claude (GitHub Pages ou arquivo). Funciona, mas os dados ficam só naquele navegador e as buscas abrem o site do Indeed.
+**O robô não trouxe nada hoje.**
+Veja em Hoje “Robô · atualizado há…”. Se passou de 13 horas, algo falhou na tarefa: veja a tarefa “Rumo ao Emprego — robô de vagas” no Claude.
 
-**“Esse código de vaga expirou no Indeed” ao tocar em Detalhes.**
-Os códigos de vaga do Indeed valem por pouco tempo. Use **Ver no Indeed** (o link continua funcionando) ou rode a busca de novo.
+**Apareceu “Chave errada”.**
+Digite de novo, com os hífens. A chave fica salva só neste aparelho.
 
-**Apareceu “Sua conexão com o Indeed/Gmail expirou”.**
-Vá em claude.ai → Configurações → Conectores e reconecte.
+**As notificações do Indeed não chegam sozinhas.**
+O Indeed não libera essa lista para o robô. Elas só chegam sozinhas se o Indeed mandar por e-mail **e** o Gmail certo estiver conectado ao Claude. Enquanto isso, use **Colar notificações**.
 
-**Posso excluir uma vaga?**
-Sim: **Editar → Excluir** e toque de novo para confirmar.
+**Posso conversar com as empresas pelo app?**
+Por e-mail, sim: **Responder** e **Enviar e-mail** abrem o seu Mail com o texto pronto. As mensagens de dentro do Indeed abrem pelo atalho **Mensagens do Indeed**.

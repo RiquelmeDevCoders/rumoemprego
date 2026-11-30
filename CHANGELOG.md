@@ -2,6 +2,32 @@
 
 Todas as mudanças visíveis do Rumo ao Emprego. Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [3.0.0] — 2026-11-30
+
+### Adicionado
+- **Robô automático** (tarefa agendada do Claude, 7h40 e 18h40): busca no Indeed, lê a descrição, **analisa cada vaga contra o currículo**, lê o Gmail e publica tudo no app, com aviso no celular. Procedimento em `docs/ROBO.md`.
+- **Feed criptografado** `dados/feed.enc.json` (AES-GCM 256 + PBKDF2) e `scripts/feed.mjs` para cifrar, decifrar e juntar.
+- **Análise completa** por vaga: nota de 0 a 100, recomendação, por que combina, o que falta, requisitos, benefícios, jornada, salário, como se candidatar, dicas e mensagem pronta.
+- **Caixa**: notificações do Indeed e e-mails de processos seletivos, com contador de não lidos.
+- **Colar notificações do Indeed**: entende “viu sua candidatura”, convites, entrevistas e mensagens.
+- **Viu / não viu** em cada candidatura (👀 Empresa viu · há X / Ainda não viu · N dias).
+- Candidaturas criadas sozinhas quando uma empresa vê uma candidatura que não estava no app.
+- **Enviar e-mail**, **Cobrar retorno** e **Responder** pelo Mail do iPhone, com texto pronto.
+- **Pôr na agenda** (link da Google Agenda com data, hora e fuso).
+- **Achei uma vaga: analisar**: cole qualquer vaga e receba a análise rápida.
+- **App de iPhone (PWA)**: ícone, tela cheia, áreas seguras e `manifest.webmanifest`.
+- Backup e restauração; troca de chave.
+- `dados/curriculo.md`: currículo base para as análises.
+- `vercel.json`: sem cache para o feed e para a página.
+
+### Mudado
+- Etapa **Nova** (vaga analisada aguardando decisão) e **Quero** (antes “Salva”).
+- Abas: Hoje, Vagas, Caixa, Buscar, Perfil.
+- Dados do app no `localStorage` (`rumo-emprego-v3`), feitos para o app na tela de início do iPhone.
+
+### Removido
+- Chamadas diretas aos conectores de dentro do app: o robô faz isso agora, e o app no iPhone não tem acesso a conectores.
+
 ## [2.0.0] — 2026-11-30
 
 ### Adicionado

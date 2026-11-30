@@ -1,304 +1,242 @@
 # rumoemprego
 
-**Rumo ao Emprego** é um app pessoal, feito para usar no celular, que organiza a busca de emprego do **Iago Riquelme** na saída do Exército Brasileiro (janeiro de 2027). Ele junta, num lugar só:
+**Rumo ao Emprego** é o app de busca de emprego do **Iago Riquelme**, feito para morar na tela de início do iPhone. Ele acompanha a saída do Exército Brasileiro, prevista para janeiro de 2027.
 
-- **as vagas do Indeed** (busca avulsa, varredura completa, detalhes da vaga, avaliações da empresa e conferência do currículo cadastrado no Indeed);
-- **os e-mails de processos seletivos do Gmail** (retornos, entrevistas, confirmações de candidatura e alertas de vagas);
-- **o currículo** com o Instagram profissional **[@riquelme.dev](https://www.instagram.com/riquelme.dev/)** em destaque;
-- **o controle das candidaturas** (salva → candidatei → entrevista → oferta), com metas semanais, prazos e lembretes;
-- **a Google Agenda**, para marcar as entrevistas.
+🔗 **App:** https://rumoemprego.vercel.app
+📸 **Portfólio:** [@riquelme.dev](https://www.instagram.com/riquelme.dev/) · 💻 **GitHub:** [RiquelmeDevCoders](https://github.com/RiquelmeDevCoders)
 
-> Desenvolvido por **Iago Riquelme** · Instagram profissional: **[@riquelme.dev](https://www.instagram.com/riquelme.dev/)** · GitHub: **[RiquelmeDevCoders](https://github.com/RiquelmeDevCoders)**
+O app funciona sozinho. Um **robô** (tarefa agendada do Claude) roda **todo dia às 7h40 e às 18h40** e faz isto:
+
+1. busca vagas no **Indeed** (12 buscas: administrativo, DP, RH, estágio, suporte, dev web, jovem aprendiz, remotas);
+2. lê a descrição de cada vaga nova e **compara com o currículo**, gerando nota de 0 a 100, “por que combina”, “o que falta”, requisitos, salário, como se candidatar, dicas e uma **mensagem pronta**;
+3. lê o **Gmail** atrás de retornos, entrevistas, confirmações e notificações do Indeed por e-mail;
+4. publica tudo, **criptografado**, neste repositório. A Vercel atualiza o site e o app no iPhone baixa as novidades quando é aberto;
+5. manda um **aviso no celular** com o resumo da rodada.
 
 ---
 
 ## Sumário
-
-1. [O problema que o app resolve](#1-o-problema-que-o-app-resolve)
-2. [O que o app faz, aba por aba](#2-o-que-o-app-faz-aba-por-aba)
-3. [Os dois modos de funcionamento](#3-os-dois-modos-de-funcionamento)
-4. [Tecnologias e decisões](#4-tecnologias-e-decisões)
-5. [Estrutura do repositório](#5-estrutura-do-repositório)
-6. [Como rodar](#6-como-rodar)
-7. [Como os dados são guardados (e privacidade)](#7-como-os-dados-são-guardados-e-privacidade)
-8. [Integrações: Indeed, Gmail e Google Agenda](#8-integrações-indeed-gmail-e-google-agenda)
-9. [A nota de compatibilidade (●●●)](#9-a-nota-de-compatibilidade-)
-10. [Como o código está organizado](#10-como-o-código-está-organizado)
-11. [Como personalizar](#11-como-personalizar)
-12. [Os comandos Git usados neste repositório, explicados](#12-os-comandos-git-usados-neste-repositório-explicados)
-13. [Próximos passos](#13-próximos-passos)
-
-Documentação detalhada na pasta [`docs/`](docs/):
-
-| Arquivo | Para que serve |
-|---|---|
-| [`docs/COMO-USAR.md`](docs/COMO-USAR.md) | Guia do dia a dia: rotina de busca, como usar cada botão |
-| [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) | O código explicado seção por seção, com o fluxo de cada função |
-| [`docs/DADOS.md`](docs/DADOS.md) | Modelo de dados (campos de cada vaga, configuração, perfil), persistência e privacidade |
-| [`docs/CONECTORES.md`](docs/CONECTORES.md) | Cada ferramenta do Indeed, Gmail e Google Agenda: o que envia, o que recebe e como trata erros |
-| [`docs/PUBLICAR.md`](docs/PUBLICAR.md) | Como publicar no GitHub Pages e como atualizar o app |
-| [`CHANGELOG.md`](CHANGELOG.md) | Histórico de versões |
+1. [O que o app faz, aba por aba](#1-o-que-o-app-faz-aba-por-aba)
+2. [Como tudo se conecta](#2-como-tudo-se-conecta)
+3. [Instalar no iPhone](#3-instalar-no-iphone)
+4. [Privacidade e criptografia](#4-privacidade-e-criptografia)
+5. [O que é automático e o que não é](#5-o-que-é-automático-e-o-que-não-é)
+6. [Estrutura do repositório](#6-estrutura-do-repositório)
+7. [Tecnologias e decisões](#7-tecnologias-e-decisões)
+8. [Rodar e testar localmente](#8-rodar-e-testar-localmente)
+9. [Os comandos Git deste repositório, explicados](#9-os-comandos-git-deste-repositório-explicados)
+10. [Documentação detalhada](#10-documentação-detalhada)
 
 ---
 
-## 1. O problema que o app resolve
-
-Quem sai do serviço militar temporário costuma ter pouco tempo entre a baixa e a necessidade de renda. A busca vira uma bagunça: vagas abertas em várias abas, currículo enviado sem anotar para onde, e-mails de retorno perdidos no meio de promoções e nenhuma ideia de quantas candidaturas foram feitas na semana.
-
-O Rumo ao Emprego transforma isso numa rotina com números:
-
-- **quantos dias faltam** para sair do Exército;
-- **quantas candidaturas** foram enviadas na semana, contra uma **meta** (padrão: 10);
-- **o que fazer hoje**: prazos de envio, retornos para cobrar e entrevistas;
-- **qual a taxa de resposta** (quantas candidaturas viraram entrevista ou retorno).
-
----
-
-## 2. O que o app faz, aba por aba
-
-A navegação fica na barra inferior, como num app de celular. Cada aba tem um endereço próprio (`#hoje`, `#vagas`, `#buscar`, `#emails`, `#perfil`), então dá pra salvar um atalho direto para qualquer uma.
+## 1. O que o app faz, aba por aba
 
 ### 🏠 Hoje
-- **Contagem regressiva** até a data de saída do Exército (editável).
-- **Candidaturas nesta semana / meta**, com barra de progresso. A semana começa na segunda-feira.
-- **Números gerais**: vagas salvas, candidaturas, entrevistas e taxa de resposta.
-- **Atalhos**: varrer o Indeed, checar e-mails e abrir o currículo.
-- **Próximos passos**: lista em ordem de data com prazos de envio, ações marcadas (ex.: “cobrar retorno”) e entrevistas. Itens vencidos aparecem como **Atrasado**.
-- **Melhores vagas salvas**: as 4 vagas ainda não enviadas com a maior nota de compatibilidade.
+- **Resumo do robô**: o que mudou na última rodada e o que fazer primeiro.
+- **Contagem regressiva** até a saída do Exército e **meta semanal** de candidaturas (padrão: 10).
+- **Números**: novas vagas analisadas, candidaturas, quantas empresas **viram você**, entrevistas e **taxa de resposta**.
+- **Novas vagas analisadas**: as melhores que o robô trouxe, já com nota e resumo.
+- **Quem viu você**: as últimas empresas que abriram sua candidatura no Indeed.
+- **Próximos passos**: prazos, retornos para cobrar e entrevistas.
 
 ### 💼 Vagas
-- Lista de todas as vagas, com filtros por status: **Salva, Candidatei, Entrevista, Oferta, Encerrada**.
-- Campo de busca por cargo ou empresa.
-- Em cada cartão:
-  - **Enviei ✓**: marca como candidatei, anota a data de hoje e agenda “cobrar retorno” para daqui a 7 dias;
-  - **Fui chamado**: muda para Entrevista e abre o formulário para pôr data e hora;
-  - **Detalhes**: puxa a descrição completa da vaga no Indeed e guarda junto da vaga;
-  - **Empresa**: mostra avaliações, salários médios e dados da empresa (Indeed);
-  - **Editar**: abre o formulário completo e o botão **Pôr entrevista na Google Agenda**.
+- Etapas de cada vaga: **Nova → Quero → Candidatei → Entrevista → Oferta → Encerrada**.
+- Em cada cartão aparecem a **nota (%)**, a recomendação (**Candidate-se / Vale tentar / Pular**), se veio de **convite**, o prazo, o salário e o status de visualização:
+  - **👀 Empresa viu · há 2 h**;
+  - **Ainda não viu · 6 dias** (fica rosa a partir de 10 dias, hora de cobrar ou seguir em frente).
+- **Análise** abre o relatório completo da vaga.
+- **Enviar e-mail** abre o Mail do iPhone com a mensagem pronta para o e-mail da empresa. É só anexar o PDF e enviar.
+- **Enviei ✓** marca a candidatura e agenda “cobrar retorno” para 7 dias depois. **Cobrar retorno** abre o e-mail de cobrança pronto.
+- **Fui chamado** pede data e hora; depois, **Pôr na agenda** abre a Google Agenda com o evento preenchido.
 
-### 🔎 Indeed
-- **Varredura completa**: roda 12 buscas seguidas (auxiliar administrativo, assistente administrativo, departamento pessoal, RH, estágio administrativo, estágio TI, suporte júnior, suporte técnico, desenvolvedor web, jovem aprendiz, além de front-end júnior e estágio de desenvolvimento remotos). Depois junta tudo, remove as repetidas, marca as **novas** desde a última varredura e ordena por compatibilidade. O botão **Salvar todas ●●●** guarda de uma vez as que tiraram nota máxima.
-- **Busca avulsa**: cargo, local e tipo de contrato, além de atalhos prontos.
-- Cada resultado tem **Ver no Indeed**, **Detalhes**, **Empresa** e **Salvar**.
+### 📥 Caixa
+- Junta, em ordem de data, as **notificações do Indeed** (viu sua candidatura, convites, entrevistas, mensagens) e os **e-mails de processos seletivos** que o robô leu, com resumo e “o que fazer”.
+- **Responder** abre um e-mail para o recrutador; **Abrir no Gmail** abre a conversa.
+- **Colar notificações do Indeed**: copie a lista do sino de notificações do Indeed e cole aqui. O app entende tudo e atualiza as vagas sozinho: quem viu vira candidatura com 👀, e cada convite vira vaga já analisada.
+- Atalhos para **Mensagens do Indeed** e **Minhas candidaturas**.
+- Contador vermelho de itens não lidos na barra inferior.
 
-### ✉️ E-mails
-- Lê o Gmail atrás de mensagens dos **últimos 4 meses** que vieram de plataformas de vagas (Indeed, Gupy, LinkedIn, Catho, InfoJobs, CIEE, IEL, Sólides etc.) ou que têm palavras como *vaga, candidatura, entrevista, processo seletivo, currículo* no assunto. Também traz o que **você enviou** com currículo.
-- Classifica cada conversa automaticamente: **Entrevista, Retorno, Candidatura, Alerta de vagas, Enviei, Outros**.
-- **Ler aqui** abre a conversa inteira dentro do app; **Abrir no Gmail** abre no Gmail; **Virar vaga** cria a vaga a partir do e-mail, já com o status certo.
-- **É só leitura.** O app nunca envia, apaga ou altera e-mails.
+### 🔎 Buscar
+- Mostra o que o robô busca e quando rodou pela última vez.
+- Atalhos para buscar no Indeed na hora.
+- **Achei uma vaga: analisar**: cole o texto de qualquer vaga (site, WhatsApp, Instagram) e o app compara com o currículo na hora. Ele também pega e-mail e salário que estiverem no texto.
 
 ### 👤 Perfil
-- **Currículo completo**, com base no PDF oficial do Iago: resumo, objetivo, experiências (S1, Fiscalização Administrativa, Furriel/Pagamentos e Desenvolvedor web freelancer), formação e competências.
-- **Faixa de destaque do Instagram profissional @riquelme.dev**, com botão “Ver Instagram”, para que recrutadores vejam o portfólio.
-- **Copiar currículo em texto**: pronto para colar no Indeed, Gupy ou LinkedIn.
-- **Comparar com meu perfil do Indeed**: lê o currículo cadastrado no Indeed e aponta o que falta (Instagram, GitHub, S1, HTML/JS, campo de certificações bagunçado).
-- **Checklist até janeiro**: 13 tarefas de transição (documentos, PDF com Instagram, LinkedIn, GitHub, referências…).
-- **Textos prontos**: bio do Instagram, e-mail de candidatura, mensagem curta, respostas de entrevista e mensagem para cobrar retorno. Todos com botão **Copiar** e já citando o @riquelme.dev.
+- **Currículo completo** (do PDF oficial), com a faixa de destaque do **Instagram @riquelme.dev** e o GitHub.
+- **Copiar currículo em texto** para colar no Indeed, na Gupy ou no LinkedIn.
+- **Checklist até janeiro** e **textos prontos** (bio do Instagram, e-mail de candidatura, mensagem curta e respostas de entrevista).
+- **Chave e backup**: trocar a chave do robô, copiar backup e restaurar backup.
 
 ---
 
-## 3. Os dois modos de funcionamento
+## 2. Como tudo se conecta
 
-O app é **um único arquivo** (`index.html`) que se adapta ao lugar onde está aberto:
-
-| | **Dentro do Claude** (artifact) | **Fora do Claude** (GitHub Pages ou arquivo local) |
-|---|---|---|
-| Onde os dados ficam | Banco na nuvem do artifact (sincroniza celular e PC) | `localStorage` do navegador (só naquele aparelho) |
-| Indeed | Busca, varredura, detalhes, empresa e perfil pela sua conta | Botões abrem a busca no site do Indeed |
-| Gmail | Lê os e-mails de vagas | Mostra aviso de que precisa abrir pelo Claude |
-| Google Agenda | Cria o evento da entrevista | Mostra aviso |
-| Indicador no topo | “Sincronizado ✓” | “Salvo só neste aparelho” |
-
-Isso funciona porque o código pergunta, ao abrir, se as capacidades `db` (banco) e `mcp` (conectores) existem:
-
-```js
-db  = await window.claude?.use?.('db');   // null fora do Claude
-mcp = await window.claude?.use?.('mcp');  // null fora do Claude
+```
+            2x por dia (7h40 e 18h40)
+ ┌──────────────────────────────────────────┐
+ │  ROBÔ (tarefa agendada do Claude)        │
+ │  Indeed ─┐                                │
+ │  Gmail  ─┼─► analisa com dados/curriculo.md│
+ │          └─► scripts/feed.mjs (cifra)     │
+ └───────────────┬──────────────────────────┘
+                 │ git push (só dados/feed.enc.json)
+                 ▼
+ ┌──────────────────────────┐    deploy automático    ┌──────────────────────────┐
+ │ GitHub: rumoemprego       │ ─────────────────────► │ Vercel: rumoemprego.vercel.app │
+ └──────────────────────────┘                         └──────────────┬───────────┘
+                                                                      │ fetch + decifra com a chave
+                                                                      ▼
+                                                     ┌──────────────────────────────┐
+                                                     │ iPhone (app na tela de início)│
+                                                     │ seus status ficam no aparelho │
+                                                     └──────────────────────────────┘
 ```
 
-Se vier `null`, o app continua funcionando no modo local. Nenhuma tela quebra.
+- O **robô** só escreve um arquivo: `dados/feed.enc.json`.
+- O **app** nunca escreve no servidor. Tudo o que você faz (status, notas, checklist) fica no **localStorage** do iPhone, com backup manual.
+- Os **ids** de vagas e notificações são calculados pela mesma função no robô e no app (`hash` de título + empresa). Assim, a mesma vaga nunca aparece duplicada e o seu status não se perde quando o robô atualiza a análise.
+
+Detalhes em [docs/ROBO.md](docs/ROBO.md) e [docs/DADOS.md](docs/DADOS.md).
 
 ---
 
-## 4. Tecnologias e decisões
+## 3. Instalar no iPhone
 
-- **HTML, CSS e JavaScript puros**, sem framework, sem TypeScript e sem etapa de build. Um único arquivo é fácil de abrir, publicar e entender.
-- **Mobile-first**: tudo é pensado para tela de 360–430px, com navegação inferior, botões de no mínimo 44px e campos de 16px (o iPhone não dá zoom).
-- **Tema claro e escuro automáticos**, via `light-dark()` do CSS.
-- **Fonte**: Schibsted Grotesk (Google Fonts).
-- **Paleta**: branco, esmeralda `#00a86b`, rosa `#ffd6e0` e preto, inspirada em rótulo de farmácia: blocos chapados com a “dose do dia”.
-- **Segurança**: todo texto que vem de fora (Indeed, Gmail, banco) passa pela função `esc()` antes de ir para a tela, e só links `https://` viram links (`safe()`).
+1. Abra **https://rumoemprego.vercel.app** no **Safari**.
+2. Toque em **Compartilhar** (o quadrado com a seta) → **Adicionar à Tela de Início** → **Adicionar**.
+3. Abra o app pelo ícone verde **RE**.
+4. Na aba **Hoje**, digite a **chave do robô** (só uma vez).
+5. Em **Perfil → Editar meus dados**, confira o telefone.
+
+O app abre em tela cheia, sem a barra do Safari. Cada vez que você volta para ele (depois de 10 minutos), ele baixa as novidades sozinho. O botão **Atualizar** força a busca.
 
 ---
 
-## 5. Estrutura do repositório
+## 4. Privacidade e criptografia
+
+O repositório e o site são **públicos**. Por isso:
+
+- O arquivo do robô (`dados/feed.enc.json`) é **criptografado com AES-GCM de 256 bits**. A chave é derivada da sua senha com **PBKDF2-SHA256 (200.000 iterações)**. Sem a chave, o arquivo é só um texto embaralhado.
+- A **chave nunca está no repositório**. Ela existe só em dois lugares: na tarefa agendada (para o robô cifrar) e no seu iPhone (para o app decifrar).
+- O código não tem **telefone nem data de nascimento**. Esses dados ficam só no aparelho.
+- O robô **só lê** o Indeed e o Gmail. Ele nunca envia e-mail, nunca se candidata e nunca responde ninguém.
+- Os botões de e-mail do app usam `mailto:`, ou seja, abrem o **seu** app de e-mail com o texto pronto. **Quem envia é você.**
+
+---
+
+## 5. O que é automático e o que não é
+
+| | Automático | Como |
+|---|---|---|
+| Buscar vagas no Indeed | ✅ | Robô, 2x por dia |
+| Analisar cada vaga com o currículo | ✅ | Robô (análise completa) ou app (análise rápida) |
+| Ler e-mails de processos seletivos | ✅ | Robô, no Gmail **conectado ao Claude** |
+| Aviso no celular quando há novidade | ✅ | Push do app do Claude |
+| Notificações do Indeed (viu / convite) | ⚠️ Parcial | Automático **se o Indeed mandar por e-mail**; senão, botão **Colar notificações** |
+| Mensagens dentro do Indeed | ❌ | O Indeed não libera; atalho **Mensagens do Indeed** |
+| Enviar e-mail / responder empresa | ✋ Você confirma | O app abre o e-mail pronto, você toca em Enviar |
+| Candidatar-se | ✋ Você | Link direto para a vaga + mensagem pronta |
+
+> ⚠️ **Importante:** o Gmail conectado ao Claude hoje é o **krowmobile@gmail.com**. Para o robô ler os e-mails do Indeed e das empresas, conecte o **iagoriquelme418@gmail.com** em claude.ai → Configurações → Conectores, ou crie no Gmail principal um filtro que encaminhe os e-mails de vagas para o krowmobile.
+
+---
+
+## 6. Estrutura do repositório
 
 ```
 rumoemprego/
-├── index.html          ← o app inteiro (HTML + CSS + JS, ~660 linhas comentadas)
-├── README.md           ← este arquivo
-├── CHANGELOG.md        ← histórico de versões
-└── docs/
-    ├── COMO-USAR.md    ← guia de uso diário
-    ├── ARQUITETURA.md  ← código explicado
-    ├── DADOS.md        ← modelo de dados e privacidade
-    ├── CONECTORES.md   ← Indeed, Gmail, Google Agenda
-    └── PUBLICAR.md     ← GitHub Pages e atualizações
+├── index.html              ← o app inteiro (HTML + CSS + JS, comentado em 12 seções)
+├── manifest.webmanifest    ← nome, cor e ícones do app instalado
+├── vercel.json             ← cabeçalhos: o feed e a página nunca ficam em cache
+├── icones/                 ← ícones 180, 192 e 512 px
+├── dados/
+│   ├── feed.enc.json       ← dados do robô, CRIPTOGRAFADOS
+│   └── curriculo.md        ← currículo base que o robô usa nas análises
+├── scripts/
+│   └── feed.mjs            ← cifrar, decifrar e juntar o feed (usado pelo robô)
+├── docs/
+│   ├── COMO-USAR.md        ← guia do dia a dia no iPhone
+│   ├── ROBO.md             ← o procedimento completo do robô (ele lê este arquivo!)
+│   ├── DADOS.md            ← formato do feed, dados locais, ids e criptografia
+│   ├── ARQUITETURA.md      ← o index.html explicado seção por seção
+│   ├── CONECTORES.md       ← Indeed e Gmail: o que o robô chama e recebe
+│   └── PUBLICAR.md         ← Vercel, GitHub e atualizações
+├── CHANGELOG.md            ← histórico de versões
+└── README.md               ← este arquivo
 ```
 
 ---
 
-## 6. Como rodar
+## 7. Tecnologias e decisões
 
-**Jeito mais simples (modo local):** baixe o `index.html` e abra no navegador. Pronto.
-
-**No celular, pelo GitHub Pages:** veja o passo a passo em [`docs/PUBLICAR.md`](docs/PUBLICAR.md). Depois, no navegador do celular, use “Adicionar à tela inicial” para ele ficar com cara de app.
-
-**Com todos os recursos (Indeed, Gmail, Agenda, sincronização):** abra a versão publicada como artifact no Claude, pelo site ou pelo app do Claude no celular.
-
----
-
-## 7. Como os dados são guardados (e privacidade)
-
-- **Vagas**: uma por documento, na coleção `vagas/`.
-- **Configuração** (data de saída, meta, checklist, links já vistos): documento `app/config`.
-- **Perfil** (nome, contato, Instagram, resumo): documento `app/perfil`.
-
-Detalhes campo a campo em [`docs/DADOS.md`](docs/DADOS.md).
-
-**Privacidade:**
-- Este repositório é **público**. Por isso **o telefone e a data de nascimento não estão no código**: eles são preenchidos em *Perfil → Editar meus dados* e ficam só na conta do Claude ou no aparelho.
-- O banco do artifact só aceita gravação do **dono** (regra `write: "owner"`).
-- O Gmail é acessado **só para leitura**.
-- Nada é enviado para servidores de terceiros além dos próprios conectores (Indeed, Google) que você autorizou.
+- **HTML, CSS e JavaScript puros**, sem framework, sem TypeScript e sem build. Um arquivo só é fácil de publicar e entender.
+- **Mobile-first e iPhone-first**: barra inferior, áreas seguras do iPhone (`env(safe-area-inset-*)`), alvos de 44px e campos com fonte de 16px (o iOS não dá zoom).
+- **PWA** (manifest + `apple-mobile-web-app-capable`): roda em tela cheia com ícone próprio.
+- **Web Crypto API** no navegador e `node:crypto` (`webcrypto`) no robô: o **mesmo algoritmo** nos dois lados.
+- **Tema claro e escuro** automáticos com `light-dark()`.
+- **Paleta**: esmeralda `#00a86b`, rosa `#ffd6e0`, preto e branco, inspirada em rótulo de farmácia: blocos chapados com a “dose do dia”.
+- **Segurança da tela**: todo texto de fora passa por `esc()`, e só links `https://` viram links (`safe()`).
 
 ---
 
-## 8. Integrações: Indeed, Gmail e Google Agenda
+## 8. Rodar e testar localmente
 
-Quando aberto no Claude, o app usa os conectores da sua conta. As permissões declaradas (o “manifesto”) são o mínimo necessário:
+```bash
+# servir a pasta (o app precisa de http para baixar o feed)
+python3 -m http.server 8000
+# abrir http://localhost:8000 e digitar a chave
 
-| Conector | Ferramentas | Para quê |
-|---|---|---|
-| **Indeed** | `search_jobs` | Busca avulsa e varredura completa |
-| | `get_job_details` | Descrição completa, requisitos e salário |
-| | `get_company_data` | Avaliações, salários médios e dados da empresa |
-| | `get_resume` | Ler o currículo cadastrado no Indeed para apontar o que corrigir |
-| **Gmail** | `search_threads` | Encontrar e-mails de processos seletivos |
-| | `get_thread` | Ler a conversa inteira dentro do app |
-| **Google Calendar** | `create_event` | Pôr a entrevista na agenda (só quando você toca no botão) |
+# ver o feed aberto (precisa da chave)
+RUMO_CHAVE='sua-chave' node scripts/feed.mjs resumo
+RUMO_CHAVE='sua-chave' node scripts/feed.mjs decrypt /tmp/feed.json
 
-Na primeira vez que um recurso é usado, o Claude pergunta se você autoriza. Cada erro tem uma mensagem própria (conexão expirada, conector não adicionado, sem aprovação, serviço fora do ar). Tudo em [`docs/CONECTORES.md`](docs/CONECTORES.md).
-
----
-
-## 9. A nota de compatibilidade (●●●)
-
-Cada vaga recebe uma nota de 1 a 3, calculada pelo título:
-
-- **●○○ (1)**: tem palavras de cargos fora do perfil atual (sênior, pleno, especialista, coordenador, gerente, professor, engenheiro, enfermagem…);
-- **●●○ (2)**: tem **uma** palavra do perfil (administrativo, pessoal, DP, RH, estágio, aprendiz, júnior, suporte, auxiliar, assistente, web, desenvolvimento, TI…);
-- **●●● (3)**: tem **duas ou mais** palavras do perfil.
-
-As 17 vagas iniciais, escolhidas à mão, têm uma justificativa escrita (“por que combina”). As listas de palavras ficam no início da seção 3 do script (`BOM` e `RUIM`) e são fáceis de ajustar.
+# descobrir o id que o app dá a uma vaga
+node scripts/feed.mjs id "Analista Suporte Júnior" "MV Sistemas"
+```
 
 ---
 
-## 10. Como o código está organizado
+## 9. Os comandos Git deste repositório, explicados
 
-O `<script>` do `index.html` está dividido em seções numeradas, cada uma com um cabeçalho de comentário:
+O repositório começou com os comandos que o GitHub sugere:
 
-| Seção | Conteúdo |
+```bash
+echo "# rumoemprego" >> README.md   # cria o README com o título (>> acrescenta no fim; cria se não existir)
+git init                            # transforma a pasta em repositório (cria a pasta oculta .git)
+git add README.md                   # põe o arquivo na área de preparação do próximo commit
+git commit -m "first commit"        # grava um retrato dos arquivos preparados
+git branch -M main                  # renomeia o ramo para main (-M força)
+git remote add origin https://github.com/RiquelmeDevCoders/rumoemprego.git   # apelida o GitHub de "origin"
+git push -u origin main             # envia; -u liga o main local ao do GitHub (depois basta "git push")
+```
+
+No dia a dia:
+
+```bash
+git pull                                   # traz o que o robô publicou
+git status                                 # o que mudou
+git add index.html docs/                   # prepara
+git commit -m "feat: descrição curta"      # registra
+git push                                   # envia; a Vercel publica sozinha em ~1 min
+```
+
+> O robô faz commits frequentes em `dados/feed.enc.json`. **Sempre rode `git pull` antes de editar**, para não dar conflito.
+
+Padrão das mensagens: `feat:` (novidade), `fix:` (correção), `docs:` (documentação), `style:` (visual), `chore(robô):` (atualização automática do feed).
+
+---
+
+## 10. Documentação detalhada
+
+| Arquivo | Conteúdo |
 |---|---|
-| 0. Utilitários | `esc`, `safe`, datas, `toast`, `copiar` |
-| 1. Estado e dados padrão | status, currículo padrão, experiências, formação, competências |
-| 2. Persistência | salvar e ler no banco ou no `localStorage` |
-| 3. Nota de compatibilidade | listas `BOM`/`RUIM` e função `nota()` |
-| 4. Aba Hoje | contagem, meta, números, agenda, melhores vagas |
-| 5. Aba Vagas | cartões e filtros |
-| 6. Janelas e formulário de vaga | abrir/fechar, criar, editar, excluir |
-| 7. Conectores | 7a Indeed · 7b Gmail · 7c Google Agenda |
-| 8. Aba Perfil | currículo, Instagram, checklist, textos |
-| 9. Cliques | um único ouvinte para todos os botões |
-| 10. Rotas e inicialização | navegação por `#hash`, carga dos dados |
-
-Explicação função por função em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
-
----
-
-## 11. Como personalizar
-
-| Quero… | Onde mexer |
-|---|---|
-| Mudar as buscas da varredura | constante `TERMOS` (seção 7a) |
-| Mudar os atalhos da busca avulsa | constante `PRE` (seção 9) |
-| Ajustar a nota de compatibilidade | listas `BOM` e `RUIM` (seção 3) |
-| Mudar os filtros do Gmail | constantes `Q_GMAIL` e `Q_ENVIADOS` (seção 7b) |
-| Editar o currículo | `PERFIL_PADRAO`, `EXPERIENCIAS`, `FORMACAO`, `COMPETENCIAS` (seção 1) ou o botão *Editar meus dados* |
-| Mudar o checklist | constante `CHECK` (seção 8) |
-| Mudar os textos prontos | função `textos()` (seção 8) |
-| Mudar cores | variáveis no início do `<style>` (`--em`, `--pk`…) |
-
----
-
-## 12. Os comandos Git usados neste repositório, explicados
-
-O repositório começou com os comandos que o próprio GitHub sugere para um repositório vazio:
-
-```bash
-echo "# rumoemprego" >> README.md
-```
-Cria o arquivo `README.md` com o título `# rumoemprego`. O `>>` acrescenta o texto no fim do arquivo e cria o arquivo se ele não existir.
-
-```bash
-git init
-```
-Transforma a pasta num repositório Git: cria a pasta oculta `.git`, onde fica todo o histórico.
-
-```bash
-git add README.md
-```
-Coloca o `README.md` na “área de preparação” (*staging*), que é a lista do que vai entrar no próximo commit.
-
-```bash
-git commit -m "first commit"
-```
-Grava um retrato (commit) dos arquivos preparados, com a mensagem “first commit”.
-
-```bash
-git branch -M main
-```
-Renomeia o ramo atual para `main`, o nome padrão do GitHub. O `-M` força a troca mesmo se já existir um `main`.
-
-```bash
-git remote add origin https://github.com/RiquelmeDevCoders/rumoemprego.git
-```
-Diz ao Git onde fica o repositório no GitHub e dá a esse endereço o apelido `origin`.
-
-```bash
-git push -u origin main
-```
-Envia os commits do ramo `main` para o GitHub. O `-u` grava a ligação entre o `main` local e o `origin/main`. Depois disso, basta digitar `git push`.
-
-**Depois do primeiro commit**, o app e a documentação entraram num segundo commit. No dia a dia, para atualizar:
-
-```bash
-git status                      # mostra o que mudou
-git add index.html docs/        # prepara os arquivos alterados
-git commit -m "feat: descrição curta do que mudou"
-git push                        # envia para o GitHub
-```
-
-Padrão de mensagens usado (Conventional Commits): `feat:` funcionalidade nova, `fix:` correção, `docs:` documentação, `style:` visual, `refactor:` reorganização sem mudar comportamento.
-
----
-
-## 13. Próximos passos
-
-- [ ] Gerar o currículo em PDF direto do app, já com @riquelme.dev e GitHub.
-- [ ] Varredura automática diária com aviso no celular.
-- [ ] Conectar Gupy e LinkedIn quando houver conectores disponíveis.
-- [ ] Gráfico de candidaturas por semana.
+| [docs/COMO-USAR.md](docs/COMO-USAR.md) | Instalação, rotina de 15 minutos por dia, entrevista, perguntas comuns |
+| [docs/ROBO.md](docs/ROBO.md) | Procedimento do robô, formato das análises, regra da nota, limitações |
+| [docs/DADOS.md](docs/DADOS.md) | Formato do feed, dados no iPhone, ids, criptografia, backup |
+| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | O código do app explicado função por função |
+| [docs/CONECTORES.md](docs/CONECTORES.md) | Ferramentas do Indeed e do Gmail usadas pelo robô |
+| [docs/PUBLICAR.md](docs/PUBLICAR.md) | Vercel, GitHub e como mudar o robô |
+| [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
 
 ---
 
