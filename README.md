@@ -5,7 +5,7 @@
 🔗 **App:** https://rumoemprego.vercel.app
 📸 **Portfólio:** [@riquelme.dev](https://www.instagram.com/riquelme.dev/) · 💻 **GitHub:** [RiquelmeDevCoders](https://github.com/RiquelmeDevCoders)
 
-O app funciona sozinho. Um **robô** (tarefa agendada do Claude) roda **todo dia às 7h40 e às 18h40** e faz isto:
+O app funciona sozinho. Um **robô** (tarefa agendada do Claude) roda **todo dia às 7h40, 10h40, 14h40 e 18h40** e faz isto:
 
 1. busca vagas no **Indeed** (12 buscas: administrativo, DP, RH, estágio, suporte, dev web, jovem aprendiz, remotas);
 2. lê a descrição de cada vaga nova e **compara com o currículo**, gerando nota de 0 a 100, “por que combina”, “o que falta”, requisitos, salário, como se candidatar, dicas e uma **mensagem pronta**;
@@ -72,7 +72,7 @@ O app funciona sozinho. Um **robô** (tarefa agendada do Claude) roda **todo dia
 ## 2. Como tudo se conecta
 
 ```
-            2x por dia (7h40 e 18h40)
+            4x por dia (7h40, 10h40, 14h40 e 18h40)
  ┌──────────────────────────────────────────┐
  │  ROBÔ (tarefa agendada do Claude)        │
  │  Indeed ─┐                                │

@@ -18,7 +18,7 @@
 
 ## Rotina diária (15 minutos)
 
-O robô trabalha às 7h40 e às 18h40, e você recebe o aviso no celular. Depois:
+O robô trabalha às 7h40, 10h40, 14h40 e 18h40, e você recebe o aviso no celular. Depois:
 
 ### 1. Hoje (2 min)
 Leia o **resumo do robô** e olhe **Quem viu você** e **Próximos passos**.

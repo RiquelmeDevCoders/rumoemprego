@@ -1,6 +1,6 @@
 # O robô do Rumo ao Emprego
 
-O robô é uma **tarefa agendada do Claude** que roda sozinha, todos os dias às **7h40** e às **18h40** (horário de Recife). Ele faz o trabalho pesado e entrega tudo pronto no app do iPhone.
+O robô é uma **tarefa agendada do Claude** que roda sozinha, todos os dias às **7h40**, **10h40**, **14h40** e **18h40** (horário de Recife). Ele faz o trabalho pesado e entrega tudo pronto no app do iPhone.
 
 ← [Voltar ao README](../README.md)
 
@@ -204,7 +204,7 @@ Português simples, direto, sem jargão de RH, como um amigo experiente explican
 ## A tarefa agendada
 
 - **Nome:** Rumo ao Emprego — robô de vagas
-- **Horário:** `CRON_TZ=America/Sao_Paulo 40 7,18 * * *`
+- **Horário:** `CRON_TZ=America/Sao_Paulo 40 7,10,14,18 * * *`
 - **Aviso no celular:** ligado (push do app do Claude)
 - **Conectores usados:** Indeed, Gmail (só leitura), GitHub (push do feed)
 - O texto da tarefa só diz: clonar o repositório, exportar a chave e **seguir este arquivo**. Assim, para mudar o robô, basta editar este `ROBO.md` e dar push.
