@@ -21,10 +21,32 @@ O robô roda dentro do Claude e usa os conectores da conta do Iago. O app no iPh
 
 ---
 
-## Gmail (só leitura)
+## Gmail (lê, etiqueta e escreve rascunhos, **nunca envia**)
 
 | Ferramenta | Usada para |
 |---|---|
+| `search_threads` | Encontrar conversas de processos seletivos dos últimos 3 dias (consultas em [ROBO.md](ROBO.md#passo-3--gmail-ler)) |
+| `get_thread` | Ler a conversa inteira, extrair empresa, cargo, o que pediram e o endereço do remetente |
+| `label_thread` | Pôr as etiquetas `Vagas/*` e a estrela nas conversas de vaga ([Passo 3b](ROBO.md#passo-3b--gmail-organizar-com-etiquetas)) |
+| `list_drafts` / `create_draft` | Escrever até 3 rascunhos por rodada para recrutadores humanos, sem repetir ([Passo 3c](ROBO.md#passo-3c--gmail-rascunhos-prontos-nunca-enviar)) |
+
+### As etiquetas (criadas em 11/12/2026)
+
+| Etiqueta | id | Para quê |
+|---|---|---|
+| 🔴 Vagas/Ação necessária | `Label_2` | Algo que **você** precisa fazer (teste, formulário, clicar em “Continue”, próximo passo). Também ganha ⭐ |
+| 🔵 Vagas/Retornos | `Label_3` | A empresa respondeu (atualização, recusa, mensagem) |
+| 🟢 Vagas/Candidaturas | `Label_4` | Confirmações de que a candidatura foi enviada |
+| 🟣 Vagas/Convites | `Label_5` | Convites do Indeed para se candidatar |
+| ⚪ Vagas/Alertas | `Label_6` | Boletins de vagas (Indeed, InfoJobs, BNE, Jobbol…) |
+
+- O robô **não pode** enviar, responder, arquivar, marcar como lido, apagar ou mandar para o spam. Os e-mails **continuam na caixa de entrada**; a etiqueta só organiza.
+- Rascunho é só rascunho: aparece em **Rascunhos** no Gmail e na Caixa do app. **Quem revisa e envia é você.**
+- **Por que não filtros do Gmail?** A ferramenta de criar filtros não está liberada para o Claude, e o Zapier conectado não tem conta Gmail ligada. Então o próprio robô etiqueta 4 vezes por dia. Se quiser etiqueta instantânea, crie um filtro no Gmail (Configurações → Filtros) com `from:(indeedapply@indeed.com)` → aplicar `Vagas/Candidaturas`, por exemplo.
+- O e-mail para **Responder** (`deEmail`) é copiado do remetente que o `get_thread` devolve, nunca do resumo da busca, porque o resumo pode vir com o endereço alterado.
+- **Conta conectada:** iagoriquelme418@gmail.com. Padrões dos e-mails do Indeed em [ROBO.md](ROBO.md#passo-3--gmail-ler).
+
+---|---|
 | `search_threads` | Encontrar conversas de processos seletivos dos últimos 3 dias (consultas em [ROBO.md](ROBO.md#passo-3--gmail-ler)) |
 | `get_thread` | Ler a conversa inteira, extrair empresa, cargo, o que pediram e o endereço do remetente |
 

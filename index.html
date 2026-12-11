@@ -180,6 +180,8 @@ nav.tabs .badge{position:absolute;top:6px;left:calc(50% + 6px);background:#c2264
   <div class="top"><div><h1>Caixa</h1><div class="sub" id="caixaSub">Notificações do Indeed e e-mails de processos seletivos.</div></div></div>
   <div class="row"><button class="btn em" id="colar">Colar notificações do Indeed</button><a class="btn ghost" href="https://messages.indeed.com/" target="_blank" rel="noopener">Mensagens do Indeed</a><a class="btn ghost" href="https://myjobs.indeed.com/applied" target="_blank" rel="noopener">Minhas candidaturas</a></div>
   <div class="chips" id="cfiltros"></div>
+  <p class="sub" style="margin:10px 0 4px">Seu Gmail organizado pelo robô (abre a etiqueta):</p>
+  <div class="chips" id="gmailAtalhos"></div>
   <ul class="feedl" id="caixa"></ul>
 </div>
 
@@ -516,7 +518,10 @@ function mostrarAnalise(id){
    7. ABA CAIXA: notificações do Indeed + e-mails (vindos do robô)
    ===================================================================== */
 const TIPOS={candidatura:['📨','Candidatura enviada'],pendencia:['⚠️','Pendência'],visualizou:['👀','Viu sua candidatura'],convite:['✉️','Convite para vaga'],entrevista:['📅','Entrevista'],mensagem:['💬','Mensagem'],retorno:['📣','Retorno'],status:['🔔','Atualização'],outro:['🔔','Notificação'],email:['📧','E-mail']};
-const CF=[['todas','Tudo'],['pendencia','Pendências'],['visualizou','Viram'],['convite','Convites'],['email','E-mails'],['candidatura','Enviadas'],['entrevista','Entrevistas']];
+const CF=[['todas','Tudo'],['pendencia','Pendências'],['rascunho','Rascunhos'],['visualizou','Viram'],['convite','Convites'],['email','E-mails'],['candidatura','Enviadas'],['entrevista','Entrevistas']];
+// Atalhos para as etiquetas que o robô mantém no Gmail (Vagas/*)
+const GMAIL='https://mail.google.com/mail/?authuser=iagoriquelme418@gmail.com#';
+const ETIQUETAS=[['🔴','Ação necessária','label/Vagas%2FA%C3%A7%C3%A3o+necess%C3%A1ria'],['✍️','Rascunhos','drafts'],['🔵','Retornos','label/Vagas%2FRetornos'],['🟢','Candidaturas','label/Vagas%2FCandidaturas'],['🟣','Convites','label/Vagas%2FConvites'],['⚪','Alertas','label/Vagas%2FAlertas']];
 function itensCaixa(){
   const ns=todasNotifs().map(n=>({...n,k:'n'}));
   const es=(feed?.emails||[]).map(e=>({...e,k:'e',tipo:'email',quando:e.data}));
@@ -524,11 +529,13 @@ function itensCaixa(){
 }
 function renderCaixa(){
   const itens=itensCaixa(),lidas=cfg.lidas||{};
-  const casa=(i,k)=>k==='todas'||i.tipo===k||(k==='entrevista'&&i.cat==='entrevista');
+  const casa=(i,k)=>k==='todas'||(k==='rascunho'?i.cat==='rascunho':i.tipo===k||(k==='entrevista'&&i.cat==='entrevista'));
+  $('#gmailAtalhos').innerHTML=ETIQUETAS.map(([ic,n,h])=>`<a class="chip" href="${GMAIL+h}" target="_blank" rel="noopener">${ic} ${n}</a>`).join('');
   $('#cfiltros').innerHTML=CF.map(([k,n])=>`<button class="chip" data-cf="${k}" aria-pressed="${cfiltro===k}">${n} ${itens.filter(i=>casa(i,k)).length}</button>`).join('');
   $('#caixaSub').textContent=feed?'Atualizada pelo robô '+atras(feed.atualizado)+'.':'Notificações do Indeed e e-mails de processos seletivos.';
   $('#caixa').innerHTML=itens.filter(i=>casa(i,cfiltro)).map(i=>{const t=TIPOS[i.tipo]||TIPOS.outro,nova=!lidas[i.id];
     const vaga=i.k==='n'?(['convite','pendencia','candidatura'].includes(i.tipo)?vagas.find(v=>v.id===idVaga(i.vaga,i.empresa)):vagas.find(v=>mesmaEmpresa(v.empresa,i.empresa))):i.vagaId?vagas.find(v=>v.id===i.vagaId):null;
+    if(i.k==='e'&&i.cat==='rascunho')return `<li><div class="ic">✍️</div><div><div class="row" style="justify-content:space-between"><span class="tag hot">Rascunho pronto</span><span class="sub">${esc(atras(i.data))}${nova?' · <b>novo</b>':''}</span></div><b>${esc(i.assunto)}</b><div class="sub">Para: ${esc(i.de||'')}${i.deEmail?' &lt;'+esc(i.deEmail)+'&gt;':''}</div>${i.resumo?`<p style="margin:6px 0 0;font-size:14px">${esc(i.resumo)}</p>`:''}<p class="sub" style="margin:4px 0 0">O robô só escreveu. Nada foi enviado: revise, complete o que estiver entre [colchetes] e envie você.</p><div class="row" style="margin-top:8px"><a class="btn em sm" href="${GMAIL}drafts" target="_blank" rel="noopener" data-lida="${esc(i.id)}">Revisar no Gmail</a>${vaga?`<button class="btn ghost sm" data-ed="${esc(vaga.id)}">Ver vaga</button>`:''}</div></div></li>`;
     if(i.k==='e')return `<li><div class="ic">${t[0]}</div><div><div class="row" style="justify-content:space-between"><span class="tag ${i.cat==='entrevista'||i.cat==='retorno'?'hot':''}">${esc(i.categoria||i.cat||'E-mail')}</span><span class="sub">${esc(atras(i.data))}${nova?' · <b>novo</b>':''}</span></div><b>${esc(i.assunto)}</b><div class="sub">${esc(i.de||'')}</div>${i.resumo?`<p style="margin:6px 0 0;font-size:14px">${esc(i.resumo)}</p>`:''}${i.acao?`<p style="margin:4px 0 0;font-size:14px"><b>O que fazer:</b> ${esc(i.acao)}</p>`:''}<div class="row" style="margin-top:8px">${i.deEmail?`<a class="btn sm" href="${esc(mailto(i.deEmail,'Re: '+i.assunto,'Olá,\n\n\n\nAtenciosamente,\n'+perfil.nome+'\n'+(perfil.telefone||'')))}" data-lida="${esc(i.id)}">Responder</a>`:''}${safe(i.url)?`<a class="btn ghost sm" href="${esc(safe(i.url))}" target="_blank" rel="noopener" data-lida="${esc(i.id)}">Abrir no Gmail</a>`:''}${vaga?`<button class="btn ghost sm" data-ed="${esc(vaga.id)}">Ver vaga</button>`:''}</div></div></li>`;
     return `<li><div class="ic">${t[0]}</div><div><div class="row" style="justify-content:space-between"><b>${esc(i.empresa||t[1])}</b><span class="sub">${esc(atras(i.quando))}${nova?' · <b>nova</b>':''}</span></div><div>${esc(i.tipo==='visualizou'?'Viu sua candidatura no Indeed':i.tipo==='convite'?'Te convidou para: '+(i.vaga||''):i.tipo==='candidatura'?'Você se candidatou: '+(i.vaga||''):i.texto||t[1])}</div>${i.local?`<div class="sub">${esc(i.local)}</div>`:''}${i.acao?`<p style="margin:4px 0 0;font-size:14px"><b>O que fazer:</b> ${esc(i.acao)}</p>`:''}<div class="row" style="margin-top:8px">${safe(i.link)&&i.tipo!=='candidatura'?`<a class="btn em sm" href="${esc(safe(i.link))}" target="_blank" rel="noopener" data-lida="${esc(i.id)}">Abrir</a>`:''}${vaga?(vaga.analise&&i.tipo==='convite'?`<button class="btn em sm" data-an="${esc(vaga.id)}" data-lida="${esc(i.id)}">Ver análise</button>`:`<button class="btn ghost sm" data-ed="${esc(vaga.id)}" data-lida="${esc(i.id)}">Ver candidatura</button>`):''}</div></div></li>`}).join('')||'<li><div class="ic">·</div><div class="sub">Nada por aqui ainda. O robô traz os e-mails; as notificações do Indeed você pode colar no botão acima.</div></li>';
   const nl=itens.filter(i=>!lidas[i.id]).length;$('#bCaixa').hidden=!nl;$('#bCaixa').textContent=nl>99?'99+':nl;

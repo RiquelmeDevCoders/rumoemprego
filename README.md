@@ -9,7 +9,7 @@ O app funciona sozinho. Um **robô** (tarefa agendada do Claude) roda **todo dia
 
 1. busca vagas no **Indeed** (12 buscas: administrativo, DP, RH, estágio, suporte, dev web, jovem aprendiz, remotas);
 2. lê a descrição de cada vaga nova e **compara com o currículo**, gerando nota de 0 a 100, “por que combina”, “o que falta”, requisitos, salário, como se candidatar, dicas e uma **mensagem pronta**;
-3. lê o **Gmail** atrás de retornos, entrevistas, confirmações e notificações do Indeed por e-mail;
+3. lê o **Gmail** atrás de retornos, entrevistas, confirmações e notificações do Indeed por e-mail, **organiza** tudo em etiquetas `Vagas/*` e deixa **rascunhos** prontos para recrutadores;
 4. publica tudo, **criptografado**, neste repositório. A Vercel atualiza o site e o app no iPhone baixa as novidades quando é aberto;
 5. manda um **aviso no celular** com o resumo da rodada.
 
@@ -54,6 +54,8 @@ O app funciona sozinho. Um **robô** (tarefa agendada do Claude) roda **todo dia
 - **Responder** abre um e-mail para o recrutador; **Abrir no Gmail** abre a conversa.
 - **Colar notificações do Indeed**: copie a lista do sino de notificações do Indeed e cole aqui. O app entende tudo e atualiza as vagas sozinho: quem viu vira candidatura com 👀, e cada convite vira vaga já analisada.
 - Atalhos para **Mensagens do Indeed** e **Minhas candidaturas**.
+- **Rascunhos**: respostas e cobranças de retorno que o robô deixou **prontas no seu Gmail**, sem enviar. Toque em **Revisar no Gmail**, complete o que estiver entre `[colchetes]` e envie.
+- Atalhos para as **etiquetas do Gmail** que o robô mantém: 🔴 Ação necessária, 🔵 Retornos, 🟢 Candidaturas, 🟣 Convites, ⚪ Alertas.
 - Contador vermelho de itens não lidos na barra inferior.
 
 ### 🔎 Buscar
@@ -119,7 +121,7 @@ O repositório e o site são **públicos**. Por isso:
 - O arquivo do robô (`dados/feed.enc.json`) é **criptografado com AES-GCM de 256 bits**. A chave é derivada da sua senha com **PBKDF2-SHA256 (200.000 iterações)**. Sem a chave, o arquivo é só um texto embaralhado.
 - A **chave nunca está no repositório**. Ela existe só em dois lugares: na tarefa agendada (para o robô cifrar) e no seu iPhone (para o app decifrar).
 - O código não tem **telefone nem data de nascimento**. Esses dados ficam só no aparelho.
-- O robô **só lê** o Indeed e o Gmail. Ele nunca envia e-mail, nunca se candidata e nunca responde ninguém.
+- O robô **só lê** o Indeed. No Gmail ele lê, **põe etiquetas** e **escreve rascunhos**, mas **nunca envia**, nunca arquiva, nunca apaga e nunca se candidata. Quem aperta “Enviar” é sempre você.
 - Os botões de e-mail do app usam `mailto:`, ou seja, abrem o **seu** app de e-mail com o texto pronto. **Quem envia é você.**
 
 ---

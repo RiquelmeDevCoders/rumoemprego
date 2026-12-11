@@ -2,6 +2,17 @@
 
 Todas as mudanças visíveis do Rumo ao Emprego. Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [3.2.0] — 2026-12-11
+
+### Adicionado
+- **Gmail organizado**: 5 etiquetas (`Vagas/Ação necessária`, `Retornos`, `Candidaturas`, `Convites`, `Alertas`). Na primeira arrumação, 78 conversas foram etiquetadas e as 12 que pedem ação ganharam ⭐.
+- O robô agora **etiqueta** as conversas novas a cada rodada e vai arrumando os alertas antigos em lotes de 40.
+- O robô escreve **rascunhos** (até 3 por rodada) para recrutadores humanos: respostas a pedidos e cobranças de retorno depois de 7 dias. **Nunca envia.**
+- Caixa do app: filtro **Rascunhos**, cartão “Rascunho pronto” com **Revisar no Gmail** e atalhos para cada etiqueta.
+
+### Mudado
+- `docs/ROBO.md`: novas regras de segurança (etiquetar e rascunhar sim; enviar, arquivar e apagar nunca), Passos 3b e 3c e commits **sem** `Co-Authored-By`, que travava o deploy na Vercel.
+
 ## [3.1.0] — 2026-11-30
 
 ### Adicionado
