@@ -5,7 +5,7 @@ Todas as mudanças visíveis do Rumo ao Emprego. Formato: [Keep a Changelog](htt
 ## [3.2.0] — 2026-12-11
 
 ### Adicionado
-- **Gmail organizado**: 5 etiquetas (`Vagas/Ação necessária`, `Retornos`, `Candidaturas`, `Convites`, `Alertas`). Na primeira arrumação, 78 conversas foram etiquetadas e as 12 que pedem ação ganharam ⭐.
+- **Gmail organizado**: 5 etiquetas (`Vagas/Ação necessária`, `Retornos`, `Candidaturas`, `Convites`, `Alertas`). Na primeira arrumação, 94 conversas foram etiquetadas (12 ação, 5 retornos, 50 candidaturas, 31 convites) e as 12 que pedem ação ganharam ⭐. Os alertas antigos o robô arruma aos poucos.
 - O robô agora **etiqueta** as conversas novas a cada rodada e vai arrumando os alertas antigos em lotes de 40.
 - O robô escreve **rascunhos** (até 3 por rodada) para recrutadores humanos: respostas a pedidos e cobranças de retorno depois de 7 dias. **Nunca envia.**
 - Caixa do app: filtro **Rascunhos**, cartão “Rascunho pronto” com **Revisar no Gmail** e atalhos para cada etiqueta.
