@@ -42,7 +42,7 @@ O robô roda dentro do Claude e usa os conectores da conta do Iago. O app no iPh
 
 - O robô **não pode** enviar, responder, arquivar, marcar como lido, apagar ou mandar para o spam. Os e-mails **continuam na caixa de entrada**; a etiqueta só organiza.
 - Rascunho é só rascunho: aparece em **Rascunhos** no Gmail e na Caixa do app. **Quem revisa e envia é você.**
-- **Por que não filtros do Gmail?** A ferramenta de criar filtros não está liberada para o Claude, e o Zapier conectado não tem conta Gmail ligada. Então o próprio robô etiqueta 4 vezes por dia. Se quiser etiqueta instantânea, crie um filtro no Gmail (Configurações → Filtros) com `from:(indeedapply@indeed.com)` → aplicar `Vagas/Candidaturas`, por exemplo.
+- **Etiqueta na hora (Zapier):** o workflow privado **“Rumo ao Emprego — etiquetar e-mails de vagas”** ([editor](https://zapier.com/workflow/01a2654e-f0a9-718d-922e-86bb628313a0)) vigia a caixa de entrada da iagoriquelme418 e, quando chega um e-mail de vaga, aplica a mesma etiqueta das regras do Passo 3b (e ⭐ no que pede ação). Ele só usa a ação **Add Label** e nunca envia, arquiva ou apaga. As ações de enviar, responder, encaminhar, arquivar e apagar do Gmail foram **desligadas** no Zapier. O robô continua etiquetando também, como reforço.
 - O e-mail para **Responder** (`deEmail`) é copiado do remetente que o `get_thread` devolve, nunca do resumo da busca, porque o resumo pode vir com o endereço alterado.
 - **Conta conectada:** iagoriquelme418@gmail.com. Padrões dos e-mails do Indeed em [ROBO.md](ROBO.md#passo-3--gmail-ler).
 
